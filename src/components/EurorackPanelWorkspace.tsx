@@ -19,9 +19,8 @@ export function EurorackPanelWorkspace() {
   const errors = validateBlankPanel(parameters)
   const valid = errors.length === 0
   const parts = useMemo(() => valid ? createBlankPanelAssembly(parameters) : [], [parameters, valid])
-  const setNumber = (name: keyof BlankPanelParameters, value: number) => {
-    if (Number.isFinite(value)) setParameters({ ...parameters, [name]: value })
-  }
+  // NaN (an empty field) is stored too, so validation reports it and blocks export.
+  const setNumber = (name: keyof BlankPanelParameters, value: number) => setParameters({ ...parameters, [name]: value })
   // blankPanelWidth / blankPanelHoles accept only a validated HP.
   const width = valid ? blankPanelWidth(parameters.hp) : null
   const holes = valid ? blankPanelHoles(parameters.hp) : null
@@ -30,8 +29,8 @@ export function EurorackPanelWorkspace() {
   return <div className="workspace">
     <aside className="sidebar"><div className="controls"><section>
       <h2>ユーロラック ブランクパネル</h2>
-      <NumberControl label="HP" name="hp" value={parameters.hp} min={BLANK_PANEL.minHp} max={BLANK_PANEL.maxHp} step={1} unit="HP" onChange={setNumber} />
-      <NumberControl label="厚み" name="thickness" value={parameters.thickness} min={BLANK_PANEL.minThickness} max={BLANK_PANEL.maxThickness} step={BLANK_PANEL.thicknessStep} onChange={setNumber} />
+      <NumberControl label="HP" name="hp" value={parameters.hp} min={BLANK_PANEL.minHp} max={BLANK_PANEL.maxHp} step={1} unit="HP" keepTyped onChange={setNumber} />
+      <NumberControl label="厚み" name="thickness" value={parameters.thickness} min={BLANK_PANEL.minThickness} max={BLANK_PANEL.maxThickness} step={BLANK_PANEL.thicknessStep} keepTyped onChange={setNumber} />
       <p>厚くするとM3×6ネジのかかりが浅くなる。</p>
     </section></div></aside>
     <section className="stage">
