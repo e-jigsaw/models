@@ -12,11 +12,16 @@ type NumberControlProps<TName extends string> = {
   max: number
   step?: number
   unit?: string
+  // Keeps the typed text as is. The owner must store NaN, which means the field is empty or incomplete.
+  keepTyped?: boolean
   onChange: (name: TName, value: number) => void
 }
 
-export function NumberControl<TName extends string>({ label, name, value, min, max, step = 1, unit = 'mm', onChange }: NumberControlProps<TName>) {
-  const progress = ((value - min) / (max - min)) * 100
+export function NumberControl<TName extends string>({ label, name, value, min, max, step = 1, unit = 'mm', keepTyped = false, onChange }: NumberControlProps<TName>) {
+  // React rewrites a number input only when its text differs numerically, so the unrounded value (or '' for NaN) leaves the text alone.
+  const fieldValue = keepTyped ? (Number.isFinite(value) ? value : '') : Number(value.toFixed(2))
+  const sliderValue = keepTyped && !Number.isFinite(value) ? min : value
+  const progress = ((sliderValue - min) / (max - min)) * 100
 
   return (
     <div className="number-control">
@@ -28,7 +33,7 @@ export function NumberControl<TName extends string>({ label, name, value, min, m
             id={`${name}-number`}
             type="number"
             name={name}
-            value={Number(value.toFixed(2))}
+            value={fieldValue}
             min={min}
             max={max}
             step={step}
@@ -46,7 +51,7 @@ export function NumberControl<TName extends string>({ label, name, value, min, m
           min={min}
           max={max}
           step={step}
-          value={value}
+          value={sliderValue}
           style={{ '--range-progress': `${Math.min(100, Math.max(0, progress))}%` } as CSSProperties}
           onChange={(event) => onChange(name, event.currentTarget.valueAsNumber)}
         />
