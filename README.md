@@ -8,6 +8,7 @@
 - [Instrument Stand](docs/specs/instrument-stand.md)
 - [VideoMic Me-C Stand](docs/specs/videomic-me-c-stand.md)
 - [Cherry Keycap](docs/specs/cherry-keycap.md)
+- [Eurorack Blank Panel](docs/specs/eurorack-blank-panel.md)
 
 開発:
 
