@@ -7,7 +7,7 @@ export type { AssemblyPart, JscadGeometry } from './types'
 const { circle, cuboid, cylinder, polygon, rectangle } = primitives
 const { hull } = hulls
 const { extrudeLinear } = extrusions
-const { rotateX, rotateZ, translate } = transforms
+const { rotateX, translate } = transforms
 const { intersect, subtract, union } = booleans
 
 function segment2d(
