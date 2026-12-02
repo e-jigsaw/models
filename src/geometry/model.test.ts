@@ -4,8 +4,6 @@ import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'
 import {
   createAssembly,
-  createBeam,
-  createLeg,
   createRetentionPin,
   retentionHoleYPositions,
   retentionPinDimensions,
@@ -120,7 +118,5 @@ describe('retention pins in the assembly', () => {
     const [min, max] = measurements.measureBoundingBox(createRetentionPin(defaults, defaults.frontBeamChamber))
     expect(min[2]).toBeCloseTo(pin.shaftBottomZ)
     expect(max[2]).toBeCloseTo(pin.headBottomZ + pin.headThickness)
-    expect(createLeg(defaults)).toBeDefined()
-    expect(createBeam(defaults, defaults.frontBeamChamber)).toBeDefined()
   })
 })

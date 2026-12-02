@@ -25,6 +25,8 @@ import {
   downloadMicrophoneMast,
   downloadMonitorClip,
   downloadRearBeam,
+  downloadFrontPin,
+  downloadRearPin,
   downloadKeycap3mf,
   downloadKeycapPart,
 } from './export/download'
@@ -98,9 +100,11 @@ function InstrumentStandWorkspace() {
               <button disabled={hasErrors} onClick={() => downloadLeg(dimensions)}>脚 STL</button>
               <button disabled={hasErrors} onClick={() => downloadFrontBeam(dimensions)}>前梁 STL</button>
               <button disabled={hasErrors} onClick={() => downloadRearBeam(dimensions)}>後梁 STL</button>
+              <button disabled={hasErrors} onClick={() => downloadFrontPin(dimensions)}>前梁ピン STL</button>
+              <button disabled={hasErrors} onClick={() => downloadRearPin(dimensions)}>後梁ピン STL</button>
               <button className="primary" disabled={hasErrors} onClick={() => downloadAssembly3mf(dimensions)}>一式 3MF</button>
             </div>
-            <p>脚は同じSTLを2個、前梁・後梁は各1個を印刷</p>
+            <p>脚は同じSTLを2個、前梁・後梁は各1個、ピンは前梁用・後梁用を各4本印刷</p>
           </div>
         </div>
       </section>

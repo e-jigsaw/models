@@ -1,13 +1,14 @@
 import threeMfSerializer from '@jscad/3mf-serializer'
+import { booleans, measurements, primitives } from '@jscad/modeling'
 import stlSerializer from '@jscad/stl-serializer'
 import { strFromU8, unzipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'
-import { createAssembly, createBeam, createLeg, retentionHoleYPositions } from '../geometry/model'
+import { createAssembly, createBeam, createLeg, retentionHoleYPositions, retentionPinDimensions } from '../geometry/model'
 import { createKeycap3mfAssembly } from '../keycap/model'
 import { defaultKeycapParameters } from '../keycap/parameters'
-import { serializeBambuAssembly3mf } from './download'
+import { createRetentionPinPrint, serializeBambuAssembly3mf } from './download'
 
 describe('model serialization', () => {
   const dimensions = deriveDimensions(defaultParameters)
@@ -18,8 +19,10 @@ describe('model serialization', () => {
     expect(size).toBeGreaterThan(1_000)
   })
 
-  it('serializes the four-part assembly as 3MF', () => {
-    const geometries = createAssembly(dimensions).map((part) => part.geometry)
+  it('serializes the twelve-part assembly as 3MF', () => {
+    const assembly = createAssembly(dimensions)
+    expect(assembly).toHaveLength(12)
+    const geometries = assembly.map((part) => part.geometry)
     const parts = threeMfSerializer.serialize({ unit: 'millimeter', compress: true }, ...geometries)
     const size = parts.reduce((total: number, part: ArrayBuffer) => total + part.byteLength, 0)
     expect(size).toBeGreaterThan(1_000)
@@ -66,4 +69,30 @@ describe('model serialization', () => {
       halfStandWidth + holeOffset,
     ])
   })
+
+  it('prints a retention pin head-down from the origin', () => {
+    const pin = retentionPinDimensions(dimensions, dimensions.frontBeamChamber)
+    const geometry = createRetentionPinPrint(dimensions, dimensions.frontBeamChamber)
+    const [min, max] = measurements.measureBoundingBox(geometry)
+    expect(min[0]).toBeCloseTo(0)
+    expect(min[1]).toBeCloseTo(0)
+    expect(min[2]).toBeCloseTo(0)
+    expect(max[2]).toBeCloseTo(pin.headBottomZ + 1.5 - pin.shaftBottomZ)
+
+    const [bmin, bmax] = measurements.measureBoundingBox(geometry)
+    const slab = booleans.intersect(
+      geometry,
+      cuboidSlab(bmin[0] - 1, bmax[0] + 1, bmin[1] - 1, bmax[1] + 1),
+    )
+    const [smin, smax] = measurements.measureBoundingBox(slab)
+    expect(smax[0] - smin[0]).toBeGreaterThan(5.5)
+    expect(smax[0] - smin[0]).toBeLessThan(6.5)
+  })
 })
+
+function cuboidSlab(x0: number, x1: number, y0: number, y1: number) {
+  return primitives.cuboid({
+    size: [x1 - x0, y1 - y0, 0.2],
+    center: [(x0 + x1) / 2, (y0 + y1) / 2, 0.75],
+  })
+}

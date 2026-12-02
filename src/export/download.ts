@@ -6,7 +6,7 @@ import { strToU8, zipSync } from 'fflate'
 import { createMonitorClip } from '../clip/model'
 import type { ClipParameters } from '../clip/parameters'
 import type { DerivedDimensions } from '../domain/derive'
-import { createAssembly, createBeam, createLeg } from '../geometry/model'
+import { createAssembly, createBeam, createLeg, createRetentionPin } from '../geometry/model'
 import type { AssemblyPart, JscadGeometry } from '../geometry/types'
 import type { MicrophoneStandDimensions } from '../microphone/derive'
 import { createKeycap3mfAssembly, createKeycapAssembly } from '../keycap/model'
@@ -19,7 +19,7 @@ import {
 } from '../microphone/model'
 
 const { measureBoundingBox } = measurements
-const { translate } = transforms
+const { rotateX, translate } = transforms
 
 function download(parts: BlobPart[], type: string, filename: string) {
   const url = URL.createObjectURL(new Blob(parts, { type }))
@@ -51,6 +51,18 @@ export function downloadFrontBeam(d: DerivedDimensions) {
 
 export function downloadRearBeam(d: DerivedDimensions) {
   downloadStl(createBeam(d, d.rearBeamChamber), 'instrument-stand-rear-beam.stl')
+}
+
+export function createRetentionPinPrint(d: DerivedDimensions, chamberId: string): JscadGeometry {
+  return moveToOrigin(rotateX(Math.PI, createRetentionPin(d, chamberId)) as JscadGeometry)
+}
+
+export function downloadFrontPin(d: DerivedDimensions) {
+  downloadStl(createRetentionPinPrint(d, d.frontBeamChamber), 'instrument-stand-front-pin.stl')
+}
+
+export function downloadRearPin(d: DerivedDimensions) {
+  downloadStl(createRetentionPinPrint(d, d.rearBeamChamber), 'instrument-stand-rear-pin.stl')
 }
 
 export function downloadAssembly3mf(d: DerivedDimensions) {
