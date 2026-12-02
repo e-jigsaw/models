@@ -159,7 +159,7 @@ export function createAssembly(d: DerivedDimensions): AssemblyPart[] {
     const pin = createRetentionPin(d, chamberId)
     return retentionHoleYPositions(d).map((y, index) => {
       const nearestLegY = Math.abs(y - legOffset) <= Math.abs(y + legOffset) ? legOffset : -legOffset
-      const oriented = nearestLegY < y ? rotateZ(Math.PI, pin) : pin
+      const oriented = nearestLegY < y ? transforms.mirrorY(pin) : pin
       return {
         id: `${prefix}-pin-${index + 1}`,
         color: '#57c7ff',

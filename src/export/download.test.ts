@@ -71,22 +71,23 @@ describe('model serialization', () => {
   })
 
   it('prints a retention pin head-down from the origin', () => {
-    const pin = retentionPinDimensions(dimensions, dimensions.frontBeamChamber)
-    const geometry = createRetentionPinPrint(dimensions, dimensions.frontBeamChamber)
-    const [min, max] = measurements.measureBoundingBox(geometry)
-    expect(min[0]).toBeCloseTo(0)
-    expect(min[1]).toBeCloseTo(0)
-    expect(min[2]).toBeCloseTo(0)
-    expect(max[2]).toBeCloseTo(pin.headBottomZ + 1.5 - pin.shaftBottomZ)
+    for (const chamber of [dimensions.frontBeamChamber, dimensions.rearBeamChamber]) {
+      const pin = retentionPinDimensions(dimensions, chamber)
+      const geometry = createRetentionPinPrint(dimensions, chamber)
+      const [min, max] = measurements.measureBoundingBox(geometry)
+      expect(min[0]).toBeCloseTo(0)
+      expect(min[1]).toBeCloseTo(0)
+      expect(min[2]).toBeCloseTo(0)
+      expect(max[2]).toBeCloseTo(pin.headBottomZ + pin.headThickness - pin.shaftBottomZ)
 
-    const [bmin, bmax] = measurements.measureBoundingBox(geometry)
-    const slab = booleans.intersect(
-      geometry,
-      cuboidSlab(bmin[0] - 1, bmax[0] + 1, bmin[1] - 1, bmax[1] + 1),
-    )
-    const [smin, smax] = measurements.measureBoundingBox(slab)
-    expect(smax[0] - smin[0]).toBeGreaterThan(5.5)
-    expect(smax[0] - smin[0]).toBeLessThan(6.5)
+      const slab = booleans.intersect(
+        geometry,
+        cuboidSlab(min[0] - 1, max[0] + 1, min[1] - 1, max[1] + 1),
+      )
+      const [smin, smax] = measurements.measureBoundingBox(slab)
+      expect(smax[0] - smin[0]).toBeGreaterThan(5.5)
+      expect(smax[0] - smin[0]).toBeLessThan(6.5)
+    }
   })
 })
 

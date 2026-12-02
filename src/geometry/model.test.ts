@@ -1,4 +1,4 @@
-import { booleans, measurements } from '@jscad/modeling'
+import { booleans, measurements, primitives } from '@jscad/modeling'
 import { describe, expect, it } from 'vitest'
 import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'
@@ -78,6 +78,41 @@ describe('retention pins in the assembly', () => {
           const volume = overlap.polygons.length === 0 ? 0 : measurements.measureVolume(overlap)
           expect(volume, `${id} x ${solid.id}`).toBeLessThan(0.01)
         }
+      }
+    })
+
+    it(`centers every pin on its beam chamber x (${name})`, () => {
+      const parts = createAssembly(d)
+      for (const id of pinIds) {
+        const chamber = id.startsWith('front') ? d.frontBeamChamber : d.rearBeamChamber
+        const pin = parts.find((p) => p.id === id)!
+        const [min, max] = measurements.measureBoundingBox(pin.geometry)
+        expect((min[0] + max[0]) / 2, id).toBeCloseTo(retentionPinDimensions(d, chamber).x, 1)
+      }
+    })
+
+    it(`seats every pin shaft in its hole (${name})`, () => {
+      const parts = createAssembly(d)
+      const holes = retentionHoleYPositions(d)
+      for (const id of pinIds) {
+        const chamber = id.startsWith('front') ? d.frontBeamChamber : d.rearBeamChamber
+        const pinDims = retentionPinDimensions(d, chamber)
+        const pin = parts.find((p) => p.id === id)!
+        const beam = parts.find((p) => p.id === (id.startsWith('front') ? 'front-beam' : 'rear-beam'))!
+        const y = holes[Number(id.slice(-1)) - 1]
+        const [beamMin, beamMax] = measurements.measureBoundingBox(beam.geometry)
+        const hole = primitives.cylinder({
+          radius: d.retentionHoleDiameter / 2,
+          height: beamMax[2] - beamMin[2],
+          center: [pinDims.x, y, (beamMin[2] + beamMax[2]) / 2],
+          segments: 32,
+        })
+        const inHole = booleans.intersect(pin.geometry, hole)
+        const holeVolume = inHole.polygons.length === 0 ? 0 : measurements.measureVolume(inHole)
+        expect(holeVolume, id).toBeGreaterThan(0)
+        const inBeam = booleans.intersect(pin.geometry, beam.geometry)
+        const beamVolume = inBeam.polygons.length === 0 ? 0 : measurements.measureVolume(inBeam)
+        expect(beamVolume, id).toBeLessThan(0.01)
       }
     })
 
