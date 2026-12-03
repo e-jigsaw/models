@@ -12,6 +12,7 @@ import { stlMeshDefects, threeMfMeshDefects, type MeshDefects } from '../geometr
 import type { JscadGeometry } from '../geometry/types'
 import { createKeycap3mfAssembly, createKeycapAssembly } from '../keycap/model'
 import { defaultKeycapParameters, type CherryRow } from '../keycap/parameters'
+import { validateKeycap } from '../keycap/validate'
 import { deriveMicrophoneStand } from '../microphone/derive'
 import { createMicrophoneAssembly, createMicrophoneBase, createMicrophoneHolder, createMicrophoneMast } from '../microphone/model'
 import { defaultMicrophoneStandParameters } from '../microphone/parameters'
@@ -75,6 +76,23 @@ describe('printable meshes are closed manifolds (STL)', () => {
       // The STL buttons export these (keycap-body, top-accent) after moveToOrigin.
       for (const part of createKeycapAssembly(parameters)) expectStlClean(atOrigin(part.geometry))
     })
+  }
+})
+
+describe('keycap meshes across valid parameters', () => {
+  // The UI range is 0.4..1.2; validateKeycap decides which values are exportable.
+  const inlayDepths = [0.4, 0.5, 0.7, 0.9, 1, 1.1, 1.2]
+  for (const row of KEYCAP_ROWS) {
+    for (const inlayDepth of inlayDepths) {
+      const parameters = { ...defaultKeycapParameters, row, inlayDepth }
+      if (validateKeycap(parameters).some((message) => message.level === 'error')) continue
+      it(`row ${row} inlayDepth ${inlayDepth}`, () => {
+        for (const part of createKeycapAssembly(parameters)) expectStlClean(atOrigin(part.geometry))
+        const objects = threeMfMeshDefects(serializeBambuAssembly3mf(createKeycap3mfAssembly(parameters), 'keycap'))
+        expect(objects.length).toBeGreaterThan(0)
+        for (const defects of objects) expectClean(defects)
+      })
+    }
   }
 })
 
