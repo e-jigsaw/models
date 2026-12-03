@@ -1,5 +1,6 @@
-import { booleans, measurements, primitives } from '@jscad/modeling'
+import { measurements, primitives } from '@jscad/modeling'
 import threeMfSerializer from '@jscad/3mf-serializer'
+import { intersect3, union3 } from '../geometry/csg'
 import { describe, expect, it } from 'vitest'
 import {
   createKeycapAssembly,
@@ -19,7 +20,6 @@ import { cherryRowProfiles, defaultKeycapParameters } from './parameters'
 import { validateKeycap } from './validate'
 import { parseKeycapSettings, serializeKeycapSettings } from './preset'
 
-const { intersect, union } = booleans
 const { measureBoundingBox, measureVolume } = measurements
 const { cuboid } = primitives
 
@@ -48,8 +48,8 @@ describe('Cherry profile keycap', () => {
     expect(maximum[2]).toBeCloseTo(cherryRowProfiles[3].height - defaultKeycapParameters.topThickness + 0.3)
     const crossProbe = cuboid({ size: [0.4, 0.4, 0.6], center: [0, 0, 0.3] })
     const stemWallProbe = cuboid({ size: [0.3, 0.3, 0.6], center: [2.5, 0, 0.3] })
-    expect(measureVolume(intersect(stem, crossProbe))).toBeLessThan(0.001)
-    expect(measureVolume(intersect(stem, stemWallProbe))).toBeGreaterThan(0.05)
+    expect(measureVolume(intersect3(stem, crossProbe))).toBeLessThan(0.001)
+    expect(measureVolume(intersect3(stem, stemWallProbe))).toBeGreaterThan(0.05)
   })
 
   it('retains a thickened round stem for comparison', () => {
@@ -72,7 +72,7 @@ describe('Cherry profile keycap', () => {
         size: [0.45, 0.45, 0.45],
         center: [Math.cos(radians) * 4.2, Math.sin(radians) * 4.2, 4.4],
       })
-      expect(measureVolume(intersect(supports, probe)), `${degrees}° support`).toBeGreaterThan(0.005)
+      expect(measureVolume(intersect3(supports, probe)), `${degrees}° support`).toBeGreaterThan(0.005)
     }
     const [supportMinimum, supportMaximum] = measureBoundingBox(supports)
     expect(supportMaximum[0]).toBeLessThanOrEqual(STEM_SUPPORT_REACH + 0.3)
@@ -92,12 +92,12 @@ describe('Cherry profile keycap', () => {
     const [minimum, maximum] = measureBoundingBox(stem)
     expect(maximum[0] - minimum[0]).toBeCloseTo(5.37)
     const corner = cuboid({ size: [0.2, 0.2, 0.2], center: [2.1, 2.1, 1] })
-    expect(measureVolume(intersect(stem, corner))).toBeCloseTo(0.008)
+    expect(measureVolume(intersect3(stem, corner))).toBeCloseTo(0.008)
     const depthProbe = cuboid({ size: [0.2, 0.2, 0.2], center: [0, 0, 3.7] })
-    expect(measureVolume(intersect(stem, depthProbe))).toBeLessThan(0.001)
-    expect(measureVolume(intersect(createMxStem({ ...defaultKeycapParameters, stemDepth: 3.4 }), depthProbe))).toBeCloseTo(0.008)
+    expect(measureVolume(intersect3(stem, depthProbe))).toBeLessThan(0.001)
+    expect(measureVolume(intersect3(createMxStem({ ...defaultKeycapParameters, stemDepth: 3.4 }), depthProbe))).toBeCloseTo(0.008)
     const rootProbe = cuboid({ size: [0.2, 0.2, 0.2], center: [0, 0, 4.2] })
-    expect(measureVolume(intersect(stem, rootProbe))).toBeCloseTo(0.008)
+    expect(measureVolume(intersect3(stem, rootProbe))).toBeCloseTo(0.008)
   })
 
   it('round-trips box settings and preserves old round settings', () => {
@@ -108,7 +108,7 @@ describe('Cherry profile keycap', () => {
 
   it('keeps the underside open around the central stem', () => {
     const openingProbe = cuboid({ size: [1, 2, 0.4], center: [5, 0, 0.1] })
-    expect(measureVolume(intersect(createKeycapSolid(defaultKeycapParameters), openingProbe))).toBeLessThan(0.01)
+    expect(measureVolume(intersect3(createKeycapSolid(defaultKeycapParameters), openingProbe))).toBeLessThan(0.01)
   })
 
   it('splits the rounded diamond into a non-overlapping accent part', () => {
@@ -117,13 +117,13 @@ describe('Cherry profile keycap', () => {
     for (const part of parts) expect(measureVolume(part.geometry), part.id).toBeGreaterThan(0.1)
     for (let left = 0; left < parts.length; left += 1) {
       for (let right = left + 1; right < parts.length; right += 1) {
-        expect(measureVolume(intersect(parts[left].geometry, parts[right].geometry))).toBeLessThan(0.01)
+        expect(measureVolume(intersect3(parts[left].geometry, parts[right].geometry))).toBeLessThan(0.01)
       }
     }
-    const recombined = union(...parts.map((part) => part.geometry))
+    const recombined = union3(...parts.map((part) => part.geometry))
     expect(measureVolume(recombined)).toBeCloseTo(measureVolume(createKeycapSolid(defaultKeycapParameters)), 2)
     const stemWallProbe = cuboid({ size: [0.3, 0.3, 0.6], center: [2.45, 0, 0.3] })
-    expect(measureVolume(intersect(parts[0].geometry, stemWallProbe))).toBeGreaterThan(0.05)
+    expect(measureVolume(intersect3(parts[0].geometry, stemWallProbe))).toBeGreaterThan(0.05)
   })
 
   it('serializes a two-part 3MF', () => {
@@ -143,9 +143,9 @@ describe('Cherry profile keycap', () => {
       ['top-accent', '#4f7cff'],
     ])
     for (const part of parts) expect(measureVolume(part.geometry), part.id).toBeGreaterThan(0.1)
-    expect(measureVolume(intersect(parts[0].geometry, parts[2].geometry))).toBeLessThan(0.01)
+    expect(measureVolume(intersect3(parts[0].geometry, parts[2].geometry))).toBeLessThan(0.01)
     const stemWallProbe = cuboid({ size: [0.3, 0.3, 0.6], center: [2.45, 0, 0.3] })
-    expect(measureVolume(intersect(parts[1].geometry, stemWallProbe))).toBeGreaterThan(0.05)
+    expect(measureVolume(intersect3(parts[1].geometry, stemWallProbe))).toBeGreaterThan(0.05)
   })
 
   it('rejects an inlay that leaves too little top material', () => {

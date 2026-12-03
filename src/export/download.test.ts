@@ -1,7 +1,8 @@
 import threeMfSerializer from '@jscad/3mf-serializer'
-import { booleans, measurements, primitives } from '@jscad/modeling'
+import { measurements, primitives } from '@jscad/modeling'
 import stlSerializer from '@jscad/stl-serializer'
 import { strFromU8, unzipSync } from 'fflate'
+import { intersect3 } from '../geometry/csg'
 import { describe, expect, it } from 'vitest'
 import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'
@@ -48,13 +49,15 @@ describe('model serialization', () => {
   })
 
   it('creates different beam profiles from the selected grid chambers', () => {
-    const front = stlSerializer.serialize({ binary: true }, createBeam(dimensions, dimensions.frontBeamChamber))
-    const rear = stlSerializer.serialize({ binary: true }, createBeam(dimensions, dimensions.rearBeamChamber))
+    const frontBeam = createBeam(dimensions, dimensions.frontBeamChamber)
+    const rearBeam = createBeam(dimensions, dimensions.rearBeamChamber)
+    const front = stlSerializer.serialize({ binary: true }, frontBeam)
+    const rear = stlSerializer.serialize({ binary: true }, rearBeam)
     const frontSize = front.reduce((total: number, part: ArrayBuffer) => total + part.byteLength, 0)
     const rearSize = rear.reduce((total: number, part: ArrayBuffer) => total + part.byteLength, 0)
     expect(frontSize).toBeGreaterThan(1_000)
     expect(rearSize).toBeGreaterThan(1_000)
-    expect(frontSize).not.toBe(rearSize)
+    expect(measurements.measureVolume(frontBeam)).not.toBe(measurements.measureVolume(rearBeam))
   })
 
   it('places retention holes on both sides of each leg', () => {
@@ -80,7 +83,7 @@ describe('model serialization', () => {
       expect(min[2]).toBeCloseTo(0)
       expect(max[2]).toBeCloseTo(pin.headBottomZ + pin.headThickness - pin.shaftBottomZ)
 
-      const slab = booleans.intersect(
+      const slab = intersect3(
         geometry,
         cuboidSlab(min[0] - 1, max[0] + 1, min[1] - 1, max[1] + 1),
       )
