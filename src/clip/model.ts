@@ -1,8 +1,8 @@
-import { booleans, extrusions, primitives, transforms } from '@jscad/modeling'
+import { extrusions, primitives, transforms } from '@jscad/modeling'
+import { union3 } from '../geometry/csg'
 import type { AssemblyPart, JscadGeometry } from '../geometry/types'
 import { clipOpening, type ClipParameters } from './parameters'
 
-const { union } = booleans
 const { extrudeLinear } = extrusions
 const { cuboid, polygon, roundedRectangle } = primitives
 const { rotateX, translate } = transforms
@@ -57,7 +57,7 @@ export function createMonitorClip(parameters: ClipParameters): JscadGeometry {
       )
     : undefined
 
-  return union(base, wall(-1), wall(1), ...(bridge ? [bridge] : [])) as JscadGeometry
+  return union3(base, wall(-1), wall(1), ...(bridge ? [bridge] : [])) as JscadGeometry
 }
 
 export function createMonitorClipPreview(parameters: ClipParameters): AssemblyPart[] {

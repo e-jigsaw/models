@@ -1,4 +1,5 @@
 import { booleans, extrusions, hulls, measurements, primitives, transforms } from '@jscad/modeling'
+import { intersect3, subtract3, union3 } from '../geometry/csg'
 import type { AssemblyPart, JscadGeometry } from '../geometry/types'
 import { cherryRowProfiles, type KeycapParameters } from './parameters'
 
@@ -108,7 +109,7 @@ export function createMxStem(parameters: KeycapParameters): JscadGeometry {
   const socket = extrudeLinear({ height: parameters.stemDepth }, createStemProfile(parameters))
   const root = translate([0, 0, parameters.stemDepth],
     extrudeLinear({ height: stemTop - parameters.stemDepth }, createStemOuterProfile(parameters)))
-  return union(socket, root) as JscadGeometry
+  return union3(socket, root) as JscadGeometry
 }
 
 export function createStemSupports(parameters: KeycapParameters): JscadGeometry {
@@ -126,7 +127,7 @@ export function createStemSupports(parameters: KeycapParameters): JscadGeometry 
     center: [STEM_SUPPORT_REACH, 0, stemTop - 0.4],
   }) as JscadGeometry
   const rib = hull(innerPost, outerPost) as JscadGeometry
-  return union(...STEM_SUPPORT_ANGLES.map((degrees) => rotateZ(degrees * Math.PI / 180, rib))) as JscadGeometry
+  return union3(...STEM_SUPPORT_ANGLES.map((degrees) => rotateZ(degrees * Math.PI / 180, rib))) as JscadGeometry
 }
 
 function stampCylinder(x: number, y: number, radius: number, parameters: KeycapParameters): JscadGeometry {
@@ -153,23 +154,24 @@ function createAccentStamp(parameters: KeycapParameters): JscadGeometry {
 }
 
 export function createKeycapSolid(parameters: KeycapParameters): JscadGeometry {
-  const dishedOuter = subtract(createOuterLoft(parameters), createDishCutter(parameters)) as JscadGeometry
-  const shell = subtract(dishedOuter, createInnerCavity(parameters)) as JscadGeometry
-  const supports = intersect(dishedOuter, createStemSupports(parameters)) as JscadGeometry
-  return union(shell, createMxStem(parameters), supports) as JscadGeometry
+  const dishedOuter = subtract3(createOuterLoft(parameters), createDishCutter(parameters)) as JscadGeometry
+  const shell = subtract3(dishedOuter, createInnerCavity(parameters)) as JscadGeometry
+  const supports = intersect3(dishedOuter, createStemSupports(parameters)) as JscadGeometry
+  return union3(shell, createMxStem(parameters), supports) as JscadGeometry
 }
 
 function createKeycapShellWithSupports(parameters: KeycapParameters): JscadGeometry {
-  const dishedOuter = subtract(createOuterLoft(parameters), createDishCutter(parameters)) as JscadGeometry
-  const shell = subtract(dishedOuter, createInnerCavity(parameters)) as JscadGeometry
-  const supports = intersect(dishedOuter, createStemSupports(parameters)) as JscadGeometry
-  return union(shell, supports) as JscadGeometry
+  const dishedOuter = subtract3(createOuterLoft(parameters), createDishCutter(parameters)) as JscadGeometry
+  const shell = subtract3(dishedOuter, createInnerCavity(parameters)) as JscadGeometry
+  const supports = intersect3(dishedOuter, createStemSupports(parameters)) as JscadGeometry
+  return union3(shell, supports) as JscadGeometry
 }
 
 export function createKeycapAssembly(parameters: KeycapParameters): AssemblyPart[] {
   const complete = createKeycapSolid(parameters)
-  const accent = intersect(complete, createAccentStamp(parameters)) as JscadGeometry
-  const body = subtract(complete, accent) as JscadGeometry
+  const stamp = createAccentStamp(parameters)
+  const accent = intersect3(complete, stamp) as JscadGeometry
+  const body = subtract3(complete, stamp) as JscadGeometry
 
   return [
     { id: 'keycap-body', color: '#f1eadc', geometry: body },
@@ -179,8 +181,9 @@ export function createKeycapAssembly(parameters: KeycapParameters): AssemblyPart
 
 export function createKeycap3mfAssembly(parameters: KeycapParameters): AssemblyPart[] {
   const shellWithSupports = createKeycapShellWithSupports(parameters)
-  const accent = intersect(shellWithSupports, createAccentStamp(parameters)) as JscadGeometry
-  const body = subtract(shellWithSupports, accent) as JscadGeometry
+  const stamp = createAccentStamp(parameters)
+  const accent = intersect3(shellWithSupports, stamp) as JscadGeometry
+  const body = subtract3(shellWithSupports, stamp) as JscadGeometry
   const stem = createMxStem(parameters)
 
   return [
@@ -191,9 +194,9 @@ export function createKeycap3mfAssembly(parameters: KeycapParameters): AssemblyP
 }
 
 export function createKeycapUndersidePreview(parameters: KeycapParameters): AssemblyPart[] {
-  const stemAndSupports = intersect(
+  const stemAndSupports = intersect3(
     createKeycapSolid(parameters),
-    union(createMxStem(parameters), createStemSupports(parameters)),
+    union3(createMxStem(parameters), createStemSupports(parameters)),
   ) as JscadGeometry
   return [
     ...createKeycapAssembly(parameters),

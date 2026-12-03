@@ -1,5 +1,6 @@
-import { booleans, measurements, primitives } from '@jscad/modeling'
+import { measurements, primitives } from '@jscad/modeling'
 import stlSerializer from '@jscad/stl-serializer'
+import { intersect3 } from '../geometry/csg'
 import { describe, expect, it } from 'vitest'
 import {
   blankPanelFilename, blankPanelHoles, blankPanelWidth, createBlankPanel,
@@ -8,7 +9,7 @@ import {
 
 const { measureBoundingBox, measureVolume } = measurements
 const allHp = Array.from({ length: 42 }, (_, i) => i + 1)
-const solidAt = (hp: number, x: number, y: number) => measureVolume(booleans.intersect(
+const solidAt = (hp: number, x: number, y: number) => measureVolume(intersect3(
   createBlankPanel({ hp, thickness: 2 }),
   primitives.cuboid({ size: [0.02, 0.02, 4], center: [x, y, 1] }),
 )) > 0

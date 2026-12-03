@@ -13,6 +13,7 @@
 - `src/keycap/`: Cherry Keycap。
 - `src/switchTester/`: 3-Key Switch Tester。
 - `src/components/`: 操作パネルと共通プレビュー。
+- `src/geometry/csg.ts`: manifold-3d による 3D ブーリアン (`union3` / `subtract3` / `intersect3`) と穴あき断面の押し出し (`extrude3`)。`initCsg()` の完了が前提。
 - `src/geometry/types.ts`・`src/geometry/toThree.ts`: 共通の部品型と表示用ジオメトリ変換。
 - `src/settings/`・各モデルの `preset.ts`: 設定 JSON の保存・読み込み。
 - `src/export/download.ts`: STL / 3MF のシリアライズとダウンロード。
@@ -36,6 +37,8 @@ pnpm build
 
 - 寸法の単位は mm。モデル側で寸法計算と形状生成を行い、UI はパラメータの操作と表示を担当する。
 - パラメータを追加・変更したら、既定値、入力 UI、検証、設定 JSON の読み書き、出力への反映を確認する。保存済み設定の読み込みも確認する。
+- 3D ブーリアンと穴あき断面の押し出しは `src/geometry/csg.ts` の `union3` / `subtract3` / `intersect3` / `extrude3` を使う。JSCAD の `booleans` を geom3 に使ったり、穴あき断面を `extrudeLinear` したりすると非多様体メッシュになり、Bambu Studio で修復を求められる。`src/export/meshQuality.test.ts` が全印刷部品の STL・3MF を検査している。印刷部品を追加したらこのテストにも加える。
+- 3MF は `src/export/download.ts` の `serializeSeparateParts3mf` / `serializeBambuAssembly3mf` で書き出す。`@jscad/3mf-serializer` は三角形ごとに頂点を別々に書くため、Bambu Studio では全辺が open edge になる。3MF の検査は頂点番号で辺をつなぐ (スライサーと同じ判定)。
 - プレビューの参照形状と印刷対象を区別する。`AssemblyPart.printable === false` の部品を印刷用出力へ混入させない。
 - 表示向きと印刷向きが異なるモデルがある。形状変更では出力時の向き、接地位置、部品分割、3MF の色も確認する。
 - 形状テストでは外形寸法、穴・空洞、肉厚、干渉、無効な入力など、変更した仕様を確認する。

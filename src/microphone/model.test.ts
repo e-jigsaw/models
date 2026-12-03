@@ -1,4 +1,5 @@
-import { booleans, measurements, primitives } from '@jscad/modeling'
+import { measurements, primitives } from '@jscad/modeling'
+import { intersect3 } from '../geometry/csg'
 import { describe, expect, it } from 'vitest'
 import { deriveMicrophoneStand } from './derive'
 import {
@@ -11,7 +12,6 @@ import {
 } from './model'
 import { defaultMicrophoneStandParameters } from './parameters'
 
-const { intersect } = booleans
 const { measureBoundingBox, measureVolume } = measurements
 const { cylinder } = primitives
 const dimensions = deriveMicrophoneStand(defaultMicrophoneStandParameters)
@@ -48,8 +48,8 @@ describe('VideoMic Me-C stand geometry', () => {
 
   it('keeps the holder and yoke outside the microphone and USB-C envelopes', () => {
     const holder = createMicrophoneHolder(dimensions)
-    expect(measureVolume(intersect(holder, createMicrophoneReference(dimensions)))).toBeLessThan(0.01)
-    expect(measureVolume(intersect(holder, createConnectorReference(dimensions)))).toBeLessThan(0.01)
+    expect(measureVolume(intersect3(holder, createMicrophoneReference(dimensions)))).toBeLessThan(0.01)
+    expect(measureVolume(intersect3(holder, createConnectorReference(dimensions)))).toBeLessThan(0.01)
   })
 
   it('lifts the default holder directly above the mast axis', () => {

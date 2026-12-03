@@ -1,4 +1,5 @@
-import { booleans, measurements, primitives } from '@jscad/modeling'
+import { measurements, primitives } from '@jscad/modeling'
+import { intersect3 } from '../geometry/csg'
 import { describe, expect, it } from 'vitest'
 import { createTester, createTesterPrint, defaultTesterParameters as defaults, testerCenters, validateTester } from './model'
 
@@ -18,16 +19,16 @@ describe('three-key tester', () => {
   it('leaves three through openings, an open underside, and intact webs', () => {
     const model = createTester(defaults)
     for (const x of testerCenters) {
-      expect(volume(booleans.intersect(model, primitives.cuboid({ size: [14.09, 14.09, 14], center: [x, 0, 6] })))).toBeCloseTo(0)
+      expect(volume(intersect3(model, primitives.cuboid({ size: [14.09, 14.09, 14], center: [x, 0, 6] })))).toBeCloseTo(0)
     }
-    expect(volume(booleans.intersect(model, probe(9.525, 0, 11)))).toBeCloseTo(0.001)
-    expect(volume(booleans.intersect(model, probe(9.525, 0, 1)))).toBeCloseTo(0)
-    expect(volume(booleans.intersect(model, probe(0, 11, 1)))).toBeCloseTo(0.001)
+    expect(volume(intersect3(model, probe(9.525, 0, 11)))).toBeCloseTo(0.001)
+    expect(volume(intersect3(model, probe(9.525, 0, 1)))).toBeCloseTo(0)
+    expect(volume(intersect3(model, probe(0, 11, 1)))).toBeCloseTo(0.001)
   })
   it('keeps the plate 1.5 mm and puts it on the print bed', () => {
     const model = createTesterPrint(defaults)
-    expect(volume(booleans.intersect(model, probe(9.525, 0, 1.4)))).toBeCloseTo(0.001)
-    expect(volume(booleans.intersect(model, probe(9.525, 0, 1.6)))).toBeCloseTo(0)
+    expect(volume(intersect3(model, probe(9.525, 0, 1.4)))).toBeCloseTo(0.001)
+    expect(volume(intersect3(model, probe(9.525, 0, 1.6)))).toBeCloseTo(0)
   })
   it('adjusts fit independently and guards invalid inputs', () => {
     expect(volume(createTester({ ...defaults, holeSize: 14.3 }))).toBeLessThan(volume(createTester(defaults)))
