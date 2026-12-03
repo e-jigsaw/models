@@ -1,5 +1,6 @@
 import { booleans, extrusions, hulls, primitives, transforms } from '@jscad/modeling'
 import type { BeamChamberProfile, DerivedDimensions } from '../domain/derive'
+import { subtract3, union3 } from './csg'
 import type { AssemblyPart, JscadGeometry } from './types'
 
 export type { AssemblyPart, JscadGeometry } from './types'
@@ -96,7 +97,7 @@ export function createBeam(d: DerivedDimensions, chamberId: string): JscadGeomet
     cylinder({ height: profile.maxHeight + 2, radius: d.retentionHoleDiameter / 2, segments: 24 }),
   )
   const retentionHoles = retentionHoleYPositions(d).map(hole)
-  return subtract(beam, ...retentionHoles) as JscadGeometry
+  return subtract3(beam, ...retentionHoles) as JscadGeometry
 }
 
 export type RetentionPinDimensions = {
@@ -147,7 +148,7 @@ export function createRetentionPin(d: DerivedDimensions, chamberId: string): Jsc
     [pin.x, 0, pin.shaftBottomZ + shaftHeight / 2],
     cylinder({ height: shaftHeight, radius: pin.shaftDiameter / 2, segments: 32 }),
   )
-  return union(subtract(head, flatCut), shaft) as JscadGeometry
+  return union3(subtract3(head, flatCut), shaft) as JscadGeometry
 }
 
 export function createAssembly(d: DerivedDimensions): AssemblyPart[] {
