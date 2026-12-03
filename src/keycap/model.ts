@@ -20,7 +20,6 @@ export const MX_STEM_OUTER_DIAMETER = 6.2
 export const MX_BOX_CROSS_BASE = { horizontal: [4, 1.3], vertical: [1.1, 4] } as const
 export const STEM_SUPPORT_ANGLES = [0, 180, 270] as const
 export const STEM_SUPPORT_REACH = 4.25
-const STAMP_RIDGE_OFFSET = 0.013
 export const MX_CROSS_BASE = {
   horizontal: [4.03, 1.25] as const,
   vertical: [1.15, 4.23] as const,
@@ -146,14 +145,12 @@ function stampCylinder(x: number, y: number, radius: number, parameters: KeycapP
 function createAccentStamp(parameters: KeycapParameters): JscadGeometry {
   const cornerRadius = 0.65
   const halfSpan = 2.55 - cornerRadius
-  // The stamp's left/right tips sit at local y=0, exactly on the dish's lowest ridge line (y = CHERRY_TOP_SKEW).
-  // That coincidence made the boolean output a non-manifold edge (R1), so nudge the stamp off the ridge.
-  return translate([0, STAMP_RIDGE_OFFSET, 0], hull(
+  return hull(
     stampCylinder(0, -halfSpan, cornerRadius, parameters),
     stampCylinder(halfSpan, 0, cornerRadius, parameters),
     stampCylinder(0, halfSpan, cornerRadius, parameters),
     stampCylinder(-halfSpan, 0, cornerRadius, parameters),
-  )) as JscadGeometry
+  ) as JscadGeometry
 }
 
 export function createKeycapSolid(parameters: KeycapParameters): JscadGeometry {
@@ -172,8 +169,9 @@ function createKeycapShellWithSupports(parameters: KeycapParameters): JscadGeome
 
 export function createKeycapAssembly(parameters: KeycapParameters): AssemblyPart[] {
   const complete = createKeycapSolid(parameters)
-  const accent = intersect3(complete, createAccentStamp(parameters)) as JscadGeometry
-  const body = subtract3(complete, accent) as JscadGeometry
+  const stamp = createAccentStamp(parameters)
+  const accent = intersect3(complete, stamp) as JscadGeometry
+  const body = subtract3(complete, stamp) as JscadGeometry
 
   return [
     { id: 'keycap-body', color: '#f1eadc', geometry: body },
@@ -183,8 +181,9 @@ export function createKeycapAssembly(parameters: KeycapParameters): AssemblyPart
 
 export function createKeycap3mfAssembly(parameters: KeycapParameters): AssemblyPart[] {
   const shellWithSupports = createKeycapShellWithSupports(parameters)
-  const accent = intersect3(shellWithSupports, createAccentStamp(parameters)) as JscadGeometry
-  const body = subtract3(shellWithSupports, accent) as JscadGeometry
+  const stamp = createAccentStamp(parameters)
+  const accent = intersect3(shellWithSupports, stamp) as JscadGeometry
+  const body = subtract3(shellWithSupports, stamp) as JscadGeometry
   const stem = createMxStem(parameters)
 
   return [

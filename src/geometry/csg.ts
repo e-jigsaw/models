@@ -9,6 +9,8 @@ const POSITION_PROPS = 3
 const X = 0
 const Y = 1
 const Z = 2
+// Surfaces move by less than this (mm); two orders below print resolution.
+const SIMPLIFY_TOLERANCE_MM = 0.0001
 const NOT_INITIALIZED_MESSAGE = 'initCsg() must be awaited before CSG operations'
 
 type Vec2 = [number, number]
@@ -115,13 +117,19 @@ function runBoolean(op: BooleanOp, inputs: JscadGeometry[]): JscadGeometry {
   const manifolds: Manifold[] = []
   try {
     inputs.forEach((geometry) => manifolds.push(toManifold(module, geometry)))
-    const result = module.Manifold[op](manifolds)
+    const raw = module.Manifold[op](manifolds)
     try {
-      const status = result.status()
+      const status = raw.status()
       if (status !== 'NoError') throw new Error(`Manifold ${op} failed: ${status}`)
-      return toGeometry(result, inputs[0])
+      // Collapses zero-area sliver triangles that boolean ops can leave on near-coincident surfaces.
+      const result = raw.simplify(SIMPLIFY_TOLERANCE_MM)
+      try {
+        return toGeometry(result, inputs[0])
+      } finally {
+        result.delete()
+      }
     } finally {
-      result.delete()
+      raw.delete()
     }
   } finally {
     manifolds.forEach((manifold) => manifold.delete())
