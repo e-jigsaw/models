@@ -3,7 +3,7 @@ import Module, { type Manifold, type ManifoldToplevel } from 'manifold-3d'
 import wasmUrl from 'manifold-3d/manifold.wasm?url'
 import type { JscadGeometry } from './types'
 
-const { geom3, poly3 } = geometries
+const { geom2, geom3, poly3 } = geometries
 
 const POSITION_PROPS = 3
 const X = 0
@@ -11,7 +11,9 @@ const Y = 1
 const Z = 2
 const NOT_INITIALIZED_MESSAGE = 'initCsg() must be awaited before CSG operations'
 
+type Vec2 = [number, number]
 type Vec3 = [number, number, number]
+type Geom2 = geometries.geom2.Geom2
 type BooleanOp = 'union' | 'difference' | 'intersection'
 
 let wasm: ManifoldToplevel | undefined
@@ -92,7 +94,7 @@ function toManifold(module: ManifoldToplevel, geometry: JscadGeometry): Manifold
   return manifold
 }
 
-function toGeometry(manifold: Manifold, template: JscadGeometry): JscadGeometry {
+function toGeometry(manifold: Manifold, template?: JscadGeometry): JscadGeometry {
   const { numProp, vertProperties, triVerts } = manifold.getMesh()
   const vertex = (index: number): Vec3 => {
     const offset = index * numProp
@@ -104,7 +106,7 @@ function toGeometry(manifold: Manifold, template: JscadGeometry): JscadGeometry 
     return poly3.create([vertex(triVerts[offset + X]), vertex(triVerts[offset + Y]), vertex(triVerts[offset + Z])])
   })
   const result = geom3.create(polygons)
-  return template.color ? { ...result, color: template.color } : result
+  return template?.color ? { ...result, color: template.color } : result
 }
 
 function runBoolean(op: BooleanOp, inputs: JscadGeometry[]): JscadGeometry {
@@ -139,4 +141,25 @@ export function subtract3(base: JscadGeometry, ...cutters: JscadGeometry[]): Jsc
 /** 3D intersection through manifold-3d. */
 export function intersect3(...geometries: JscadGeometry[]): JscadGeometry {
   return runBoolean('intersection', geometries)
+}
+
+/**
+ * Linear extrusion of a geom2 along +Z through manifold-3d. Unlike JSCAD's extrudeLinear,
+ * the cap triangulation shares vertices with the side walls, so the mesh is closed.
+ */
+export function extrude3(profile: Geom2, height: number): JscadGeometry {
+  const module = requireWasm()
+  const outlines = geom2.toOutlines(profile)
+  const section = new module.CrossSection(outlines as Vec2[][], 'Positive')
+  try {
+    const solid = section.extrude(height)
+    try {
+      assertValid(solid, 'extrusion')
+      return toGeometry(solid)
+    } finally {
+      solid.delete()
+    }
+  } finally {
+    section.delete()
+  }
 }

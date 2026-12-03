@@ -1,6 +1,6 @@
 import { booleans, extrusions, hulls, primitives, transforms } from '@jscad/modeling'
 import type { BeamChamberProfile, DerivedDimensions } from '../domain/derive'
-import { subtract3, union3 } from './csg'
+import { extrude3, subtract3, union3 } from './csg'
 import type { AssemblyPart, JscadGeometry } from './types'
 
 export type { AssemblyPart, JscadGeometry } from './types'
@@ -71,7 +71,7 @@ export function createLeg(d: DerivedDimensions): JscadGeometry {
 
   const solid = translate(
     [0, d.legThickness / 2, 0],
-    rotateX(Math.PI / 2, extrudeLinear({ height: d.legThickness }, openedFrame2d)),
+    rotateX(Math.PI / 2, extrude3(openedFrame2d, d.legThickness)),
   )
 
   return solid as JscadGeometry

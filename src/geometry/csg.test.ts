@@ -1,7 +1,7 @@
 import { booleans, measurements, primitives, transforms } from '@jscad/modeling'
 import stlSerializer from '@jscad/stl-serializer'
 import { describe, expect, it, vi } from 'vitest'
-import { intersect3, subtract3, union3 } from './csg'
+import { extrude3, intersect3, subtract3, union3 } from './csg'
 import { stlMeshDefects } from './meshCheck'
 import type { JscadGeometry } from './types'
 
@@ -112,5 +112,35 @@ describe('initCsg guard', () => {
     await fresh.initCsg()
     await fresh.initCsg()
     expect(measurements.measureVolume(fresh.union3(box))).toBeGreaterThan(0)
+  })
+})
+
+describe('extrude3', () => {
+  const PLATE_SIZE = 10
+  const HOLE_SIZE = 4
+  const PLATE_HEIGHT = 3
+  const COLLINEAR_SPLIT = 3.7
+
+  it('extrudes a profile with a hole into a closed mesh of the expected volume', () => {
+    const plate = booleans.subtract(
+      primitives.rectangle({ size: [PLATE_SIZE, PLATE_SIZE] }),
+      primitives.rectangle({ size: [HOLE_SIZE, HOLE_SIZE] }),
+    )
+    const solid = extrude3(plate, PLATE_HEIGHT)
+    expect(measurements.measureVolume(solid)).toBeCloseTo((PLATE_SIZE ** 2 - HOLE_SIZE ** 2) * PLATE_HEIGHT, 2)
+    const [minimum, maximum] = measurements.measureBoundingBox(solid)
+    expect(minimum[2]).toBeCloseTo(0)
+    expect(maximum[2]).toBeCloseTo(PLATE_HEIGHT)
+    const defects = stlMeshDefects(stlSerializer.serialize({ binary: true }, solid) as ArrayBuffer[])
+    expect([defects.openEdges, defects.overSharedEdges, defects.degenerateTriangles]).toEqual([0, 0, 0])
+  })
+
+  it('closes a profile whose union leaves collinear splits along an edge', () => {
+    const half = (x: number) => primitives.rectangle({ center: [x, 0], size: [COLLINEAR_SPLIT, 2] })
+    const profile = booleans.union(half(0), half(COLLINEAR_SPLIT), primitives.rectangle({ center: [1, 1.5], size: [1, 1] }))
+    const solid = extrude3(profile, 1)
+    const defects = stlMeshDefects(stlSerializer.serialize({ binary: true }, solid) as ArrayBuffer[])
+    expect([defects.openEdges, defects.overSharedEdges, defects.degenerateTriangles]).toEqual([0, 0, 0])
+    expect(() => union3(solid)).not.toThrow()
   })
 })
