@@ -1,0 +1,89 @@
+import threeMfSerializer from '@jscad/3mf-serializer'
+import stlSerializer from '@jscad/stl-serializer'
+import { describe, expect, it } from 'vitest'
+import { createBlankPanel, defaultBlankPanelParameters } from '../eurorackPanel/model'
+import { defaultClipParameters } from '../clip/parameters'
+import { createMonitorClip } from '../clip/model'
+import { deriveDimensions } from '../domain/derive'
+import { defaultParameters } from '../domain/parameters'
+import { createAssembly, createBeam, createLeg } from '../geometry/model'
+import { stlMeshDefects, threeMfMeshDefects, type MeshDefects } from '../geometry/meshCheck'
+import type { JscadGeometry } from '../geometry/types'
+import { createKeycap3mfAssembly } from '../keycap/model'
+import { defaultKeycapParameters } from '../keycap/parameters'
+import { deriveMicrophoneStand } from '../microphone/derive'
+import { createMicrophoneAssembly, createMicrophoneBase, createMicrophoneHolder, createMicrophoneMast } from '../microphone/model'
+import { defaultMicrophoneStandParameters } from '../microphone/parameters'
+import { createTesterAssembly, createTesterPrint, defaultTesterParameters } from '../switchTester/model'
+import { createRetentionPinPrint, serializeBambuAssembly3mf } from './download'
+
+const CLEAN: Omit<MeshDefects, 'triangles'> = { openEdges: 0, overSharedEdges: 0, degenerateTriangles: 0 }
+
+function expectClean(defects: MeshDefects) {
+  expect(defects.triangles).toBeGreaterThan(0)
+  const { triangles: _triangles, ...rest } = defects
+  expect(rest).toEqual(CLEAN)
+}
+
+function expectStlClean(geometry: JscadGeometry) {
+  expectClean(stlMeshDefects(stlSerializer.serialize({ binary: true }, geometry) as ArrayBuffer[]))
+}
+
+const standSettings = {
+  default: defaultParameters,
+  lcxl3: { ...defaultParameters, angle: 30, slopeLength: 210, standWidth: 220 },
+  octatrackMk2: { ...defaultParameters, angle: 30, slopeLength: 180, standWidth: 280, frontBeamChamber: '1:0', rearBeamChamber: '2:0' },
+  hapax: { ...defaultParameters, angle: 30, slopeLength: 200, standWidth: 290, frontBeamChamber: '2:0', rearBeamChamber: '3:0' },
+}
+
+describe('printable meshes are closed manifolds (STL)', () => {
+  for (const [name, parameters] of Object.entries(standSettings)) {
+    const d = deriveDimensions(parameters)
+    it(`instrument stand ${name}`, () => {
+      expectStlClean(createLeg(d))
+      expectStlClean(createBeam(d, d.frontBeamChamber))
+      expectStlClean(createBeam(d, d.rearBeamChamber))
+      expectStlClean(createRetentionPinPrint(d, d.frontBeamChamber))
+      expectStlClean(createRetentionPinPrint(d, d.rearBeamChamber))
+    })
+  }
+
+  it('videomic stand', () => {
+    const d = deriveMicrophoneStand(defaultMicrophoneStandParameters)
+    expectStlClean(createMicrophoneBase(d))
+    expectStlClean(createMicrophoneMast(d))
+    expectStlClean(createMicrophoneHolder(d))
+    for (const part of createMicrophoneAssembly(d).filter((p) => p.printable !== false)) expectStlClean(part.geometry)
+  })
+
+  it('monitor clip', () => expectStlClean(createMonitorClip(defaultClipParameters)))
+  it('switch tester', () => expectStlClean(createTesterPrint(defaultTesterParameters)))
+  it('eurorack blank panel', () => expectStlClean(createBlankPanel(defaultBlankPanelParameters)))
+  it('keycap parts', () => {
+    for (const part of createKeycap3mfAssembly(defaultKeycapParameters)) expectStlClean(part.geometry)
+  })
+})
+
+describe('3MF objects are closed manifolds', () => {
+  for (const [name, parameters] of Object.entries(standSettings)) {
+    it(`instrument stand ${name}`, () => {
+      const geometries = createAssembly(deriveDimensions(parameters)).map((part) => part.geometry)
+      const data = threeMfSerializer.serialize({ unit: 'millimeter', compress: true }, ...geometries) as ArrayBuffer[]
+      const objects = threeMfMeshDefects(data)
+      expect(objects.length).toBeGreaterThan(0)
+      for (const defects of objects) expectClean(defects)
+    })
+  }
+
+  it('keycap', () => {
+    const objects = threeMfMeshDefects(serializeBambuAssembly3mf(createKeycap3mfAssembly(defaultKeycapParameters), 'keycap'))
+    expect(objects.length).toBeGreaterThan(0)
+    for (const defects of objects) expectClean(defects)
+  })
+
+  it('switch tester', () => {
+    const objects = threeMfMeshDefects(serializeBambuAssembly3mf(createTesterAssembly(defaultTesterParameters, true), 'tester'))
+    expect(objects.length).toBeGreaterThan(0)
+    for (const defects of objects) expectClean(defects)
+  })
+})

@@ -1,5 +1,5 @@
 import { measurements, primitives } from '@jscad/modeling'
-import { intersect3 } from '../geometry/csg'
+import { intersect3 } from './csg'
 import { describe, expect, it } from 'vitest'
 import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'

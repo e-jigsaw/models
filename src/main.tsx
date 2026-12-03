@@ -4,10 +4,18 @@ import { App } from './App'
 import { initCsg } from './geometry/csg'
 import './styles.css'
 
-void initCsg().then(() => {
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  )
-})
+const root = document.getElementById('root')!
+
+initCsg().then(
+  () => {
+    createRoot(root).render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    )
+  },
+  (error: unknown) => {
+    console.error('Failed to load the 3D engine (WebAssembly)', error)
+    root.textContent = '3D エンジン (WebAssembly) を読み込めなかった'
+  },
+)
