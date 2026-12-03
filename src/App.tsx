@@ -10,6 +10,7 @@ import { Controls } from './components/Controls'
 import { KeycapControls } from './components/KeycapControls'
 import { MicrophoneControls } from './components/MicrophoneControls'
 import { MicrophoneSettingsPanel } from './components/MicrophoneSettingsPanel'
+import { generateParts, type GeneratedParts } from './geometry/safeGeometry'
 import { Preview } from './components/Preview'
 import { SettingsPanel } from './components/SettingsPanel'
 import { deriveDimensions } from './domain/derive'
@@ -51,7 +52,10 @@ function InstrumentStandWorkspace() {
   const dimensions = useMemo(() => deriveDimensions(parameters), [parameters])
   const validation = useMemo(() => validateDimensions(dimensions), [dimensions])
   const hasErrors = validation.some((item) => item.level === 'error')
-  const parts = useMemo(() => hasErrors ? [] : createAssembly(dimensions), [dimensions, hasErrors])
+  const generated = useMemo(() => hasErrors ? NO_PARTS : generateParts(() => createAssembly(dimensions)), [dimensions, hasErrors])
+  const { parts } = generated
+  const failed = generated.error !== null
+  const shownValidation = withGenerationError(validation, generated.error)
   const settingsParameters = useMemo(() => ({
     ...parameters,
     frontBeamChamber: dimensions.frontBeamChamber,
@@ -93,16 +97,16 @@ function InstrumentStandWorkspace() {
         </div>
 
         <div className="bottom-row">
-          <ValidationCard validation={validation} />
+          <ValidationCard validation={shownValidation} />
           <div className="export-card">
             <h2>モデル出力</h2>
             <div className="export-actions">
-              <button disabled={hasErrors} onClick={() => downloadLeg(dimensions)}>脚 STL</button>
-              <button disabled={hasErrors} onClick={() => downloadFrontBeam(dimensions)}>前梁 STL</button>
-              <button disabled={hasErrors} onClick={() => downloadRearBeam(dimensions)}>後梁 STL</button>
-              <button disabled={hasErrors} onClick={() => downloadFrontPin(dimensions)}>前梁ピン STL</button>
-              <button disabled={hasErrors} onClick={() => downloadRearPin(dimensions)}>後梁ピン STL</button>
-              <button className="primary" disabled={hasErrors} onClick={() => downloadAssembly3mf(dimensions)}>一式 3MF</button>
+              <button disabled={hasErrors || failed} onClick={() => downloadLeg(dimensions)}>脚 STL</button>
+              <button disabled={hasErrors || failed} onClick={() => downloadFrontBeam(dimensions)}>前梁 STL</button>
+              <button disabled={hasErrors || failed} onClick={() => downloadRearBeam(dimensions)}>後梁 STL</button>
+              <button disabled={hasErrors || failed} onClick={() => downloadFrontPin(dimensions)}>前梁ピン STL</button>
+              <button disabled={hasErrors || failed} onClick={() => downloadRearPin(dimensions)}>後梁ピン STL</button>
+              <button className="primary" disabled={hasErrors || failed} onClick={() => downloadAssembly3mf(dimensions)}>一式 3MF</button>
             </div>
             <p>脚は同じSTLを2個、前梁・後梁は各1個、ピンは前梁用・後梁用を各4本印刷</p>
           </div>
@@ -116,7 +120,10 @@ function MonitorClipWorkspace() {
   const [parameters, setParameters] = useState<ClipParameters>(defaultClipParameters)
   const validation = useMemo(() => validateClip(parameters), [parameters])
   const hasErrors = validation.some((item) => item.level === 'error')
-  const parts = useMemo(() => hasErrors ? [] : createMonitorClipPreview(parameters), [hasErrors, parameters])
+  const generated = useMemo(() => hasErrors ? NO_PARTS : generateParts(() => createMonitorClipPreview(parameters)), [hasErrors, parameters])
+  const { parts } = generated
+  const failed = generated.error !== null
+  const shownValidation = withGenerationError(validation, generated.error)
 
   return (
     <div className="workspace">
@@ -146,11 +153,11 @@ function MonitorClipWorkspace() {
         </div>
 
         <div className="bottom-row">
-          <ValidationCard validation={validation} />
+          <ValidationCard validation={shownValidation} />
           <div className="export-card">
             <h2>モデル出力</h2>
             <div className="export-actions">
-              <button className="primary" disabled={hasErrors} onClick={() => downloadMonitorClip(parameters)}>クリップ STL</button>
+              <button className="primary" disabled={hasErrors || failed} onClick={() => downloadMonitorClip(parameters)}>クリップ STL</button>
             </div>
             <p>同じSTLを2個印刷。内側に約1mmのTPUかフェルト、底面にゴムを貼る</p>
           </div>
@@ -165,7 +172,10 @@ function MicrophoneStandWorkspace() {
   const dimensions = useMemo(() => deriveMicrophoneStand(parameters), [parameters])
   const validation = useMemo(() => validateMicrophoneStand(dimensions), [dimensions])
   const hasErrors = validation.some((item) => item.level === 'error')
-  const parts = useMemo(() => hasErrors ? [] : createMicrophoneAssembly(dimensions), [dimensions, hasErrors])
+  const generated = useMemo(() => hasErrors ? NO_PARTS : generateParts(() => createMicrophoneAssembly(dimensions)), [dimensions, hasErrors])
+  const { parts } = generated
+  const failed = generated.error !== null
+  const shownValidation = withGenerationError(validation, generated.error)
 
   return (
     <div className="workspace">
@@ -188,14 +198,14 @@ function MicrophoneStandWorkspace() {
         </div>
 
         <div className="bottom-row">
-          <ValidationCard validation={validation} />
+          <ValidationCard validation={shownValidation} />
           <div className="export-card">
             <h2>モデル出力</h2>
             <div className="export-actions wrap">
-              <button disabled={hasErrors} onClick={() => downloadMicrophoneBase(dimensions)}>三脚ベース STL</button>
-              <button disabled={hasErrors} onClick={() => downloadMicrophoneMast(dimensions)}>支柱 STL</button>
-              <button disabled={hasErrors} onClick={() => downloadMicrophoneHolder(dimensions)}>ホルダー STL</button>
-              <button className="primary" disabled={hasErrors} onClick={() => downloadMicrophoneAssembly3mf(dimensions)}>一式 3MF</button>
+              <button disabled={hasErrors || failed} onClick={() => downloadMicrophoneBase(dimensions)}>三脚ベース STL</button>
+              <button disabled={hasErrors || failed} onClick={() => downloadMicrophoneMast(dimensions)}>支柱 STL</button>
+              <button disabled={hasErrors || failed} onClick={() => downloadMicrophoneHolder(dimensions)}>ホルダー STL</button>
+              <button className="primary" disabled={hasErrors || failed} onClick={() => downloadMicrophoneAssembly3mf(dimensions)}>一式 3MF</button>
             </div>
             <p>三脚ベース・325mm支柱・ホルダーを各1個印刷</p>
           </div>
@@ -210,10 +220,13 @@ function KeycapWorkspace() {
   const [underside, setUnderside] = useState(false)
   const validation = useMemo(() => validateKeycap(parameters), [parameters])
   const hasErrors = validation.some((item) => item.level === 'error')
-  const parts = useMemo(
-    () => hasErrors ? [] : underside ? createKeycapUndersidePreview(parameters) : createKeycapAssembly(parameters),
+  const generated = useMemo(
+    () => hasErrors ? NO_PARTS : generateParts(() => underside ? createKeycapUndersidePreview(parameters) : createKeycapAssembly(parameters)),
     [hasErrors, parameters, underside],
   )
+  const { parts } = generated
+  const failed = generated.error !== null
+  const shownValidation = withGenerationError(validation, generated.error)
   const bounds = useMemo(() => hasErrors ? null : keycapBounds(parameters), [hasErrors, parameters])
 
   return (
@@ -248,13 +261,13 @@ function KeycapWorkspace() {
         </div>
 
         <div className="bottom-row">
-          <ValidationCard validation={validation} />
+          <ValidationCard validation={shownValidation} />
           <div className="export-card">
             <h2>モデル出力</h2>
             <div className="export-actions wrap">
-              <button disabled={hasErrors} onClick={() => downloadKeycapPart(parameters, 'keycap-body')}>本体 STL</button>
-              <button disabled={hasErrors} onClick={() => downloadKeycapPart(parameters, 'top-accent')}>菱形 STL</button>
-              <button className="primary" disabled={hasErrors} onClick={() => downloadKeycap3mf(parameters)}>2色 3MF</button>
+              <button disabled={hasErrors || failed} onClick={() => downloadKeycapPart(parameters, 'keycap-body')}>本体 STL</button>
+              <button disabled={hasErrors || failed} onClick={() => downloadKeycapPart(parameters, 'top-accent')}>菱形 STL</button>
+              <button className="primary" disabled={hasErrors || failed} onClick={() => downloadKeycap3mf(parameters)}>2色 3MF</button>
             </div>
             <p>3MFを1オブジェクトとして読み込み、2パーツへフィラメントを割り当てる</p>
           </div>
@@ -262,6 +275,14 @@ function KeycapWorkspace() {
       </section>
     </div>
   )
+}
+
+const NO_PARTS: GeneratedParts = { parts: [], error: null }
+
+type ValidationItem = { level: 'error' | 'warning'; message: string }
+
+function withGenerationError(validation: ValidationItem[], error: string | null): ValidationItem[] {
+  return error === null ? validation : [...validation, { level: 'error', message: error }]
 }
 
 function ValidationCard({ validation }: { validation: Array<{ level: 'error' | 'warning'; message: string }> }) {

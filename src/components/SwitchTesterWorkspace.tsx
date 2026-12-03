@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { createTesterAssembly, createTesterPrint, defaultTesterParameters, TESTER, validateTester, type TesterParameters } from '../switchTester/model'
 import { downloadStl, downloadTester3mf } from '../export/download'
+import { generateParts } from '../geometry/safeGeometry'
 import { NumberControl } from './Controls'
 import { Preview } from './Preview'
 
@@ -9,7 +10,8 @@ export function SwitchTesterWorkspace() {
   const [print, setPrint] = useState(false)
   const errors = validateTester(parameters)
   const valid = errors.length === 0
-  const parts = useMemo(() => valid ? createTesterAssembly(parameters, print) : [], [parameters, print, valid])
+  const generated = useMemo(() => valid ? generateParts(() => createTesterAssembly(parameters, print)) : { parts: [], error: null }, [parameters, print, valid])
+  const { parts } = generated
   const setNumber = (name: keyof TesterParameters, value: number) => {
     if (Number.isFinite(value)) setParameters({ ...parameters, [name]: value })
   }
@@ -34,10 +36,10 @@ export function SwitchTesterWorkspace() {
         <div className="readout"><span>天板厚</span><strong>{TESTER.plateThickness}<small> mm</small></strong></div>
       </div>
       <div className="bottom-row">
-        <div className="validation-card"><h2>製造チェック</h2>{valid ? <p>形状パラメータに問題なし。実物のスイッチ嵌合は未確認。</p> : errors.map((e) => <p key={e.message}>{e.message}</p>)}</div>
+        <div className="validation-card"><h2>製造チェック</h2>{!valid ? errors.map((e) => <p key={e.message}>{e.message}</p>) : generated.error !== null ? <p>{generated.error}</p> : <p>形状パラメータに問題なし。実物のスイッチ嵌合は未確認。</p>}</div>
         <div className="export-card"><h2>モデル出力</h2><div className="export-actions">
-          <button disabled={!valid} onClick={() => downloadStl(createTesterPrint(parameters), 'three-key-switch-tester.stl')}>枠 STL</button>
-          <button className="primary" disabled={!valid} onClick={() => downloadTester3mf(parameters)}>枠 3MF</button>
+          <button disabled={!valid || generated.error !== null} onClick={() => downloadStl(createTesterPrint(parameters), 'three-key-switch-tester.stl')}>枠 STL</button>
+          <button className="primary" disabled={!valid || generated.error !== null} onClick={() => downloadTester3mf(parameters)}>枠 3MF</button>
         </div><p>出力は天板を下にした印刷向き。底蓋・サポート材なし。</p></div>
       </div>
     </section>

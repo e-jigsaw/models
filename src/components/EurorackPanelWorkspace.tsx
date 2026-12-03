@@ -11,6 +11,7 @@ import {
   validateBlankPanel,
   type BlankPanelParameters,
 } from '../eurorackPanel/model'
+import { generateParts } from '../geometry/safeGeometry'
 import { NumberControl } from './Controls'
 import { Preview } from './Preview'
 
@@ -18,7 +19,8 @@ export function EurorackPanelWorkspace() {
   const [parameters, setParameters] = useState<BlankPanelParameters>(defaultBlankPanelParameters)
   const errors = validateBlankPanel(parameters)
   const valid = errors.length === 0
-  const parts = useMemo(() => valid ? createBlankPanelAssembly(parameters) : [], [parameters, valid])
+  const generated = useMemo(() => valid ? generateParts(() => createBlankPanelAssembly(parameters)) : { parts: [], error: null }, [parameters, valid])
+  const { parts } = generated
   // NaN (an empty field) is stored too, so validation reports it and blocks export.
   const setNumber = (name: keyof BlankPanelParameters, value: number) => setParameters({ ...parameters, [name]: value })
   // blankPanelWidth / blankPanelHoles accept only a validated HP.
@@ -45,9 +47,9 @@ export function EurorackPanelWorkspace() {
         <div className="readout"><span>穴の数</span><strong>{holes?.length ?? '—'}</strong></div>
       </div>
       <div className="bottom-row">
-        <div className="validation-card"><h2>製造チェック</h2>{valid ? <p>形状パラメータに問題なし。印刷・強度・レールへの取り付けは未確認。</p> : errors.map((e) => <p key={e.message}>{e.message}</p>)}</div>
+        <div className="validation-card"><h2>製造チェック</h2>{!valid ? errors.map((e) => <p key={e.message}>{e.message}</p>) : generated.error !== null ? <p>{generated.error}</p> : <p>形状パラメータに問題なし。印刷・強度・レールへの取り付けは未確認。</p>}</div>
         <div className="export-card"><h2>モデル出力</h2><div className="export-actions">
-          <button className="primary" disabled={!valid} onClick={() => downloadStl(createBlankPanel(parameters), blankPanelFilename(parameters))}>パネル STL</button>
+          <button className="primary" disabled={!valid || generated.error !== null} onClick={() => downloadStl(createBlankPanel(parameters), blankPanelFilename(parameters))}>パネル STL</button>
         </div><p>裏面を下にした平置き。サポート材なし。</p></div>
       </div>
     </section>
