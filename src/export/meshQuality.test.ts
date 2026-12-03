@@ -1,4 +1,3 @@
-import threeMfSerializer from '@jscad/3mf-serializer'
 import stlSerializer from '@jscad/stl-serializer'
 import { measurements, transforms } from '@jscad/modeling'
 import { describe, expect, it } from 'vitest'
@@ -7,7 +6,7 @@ import { defaultClipParameters } from '../clip/parameters'
 import { createMonitorClip } from '../clip/model'
 import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'
-import { createAssembly, createBeam, createLeg } from '../geometry/model'
+import { createBeam, createLeg } from '../geometry/model'
 import { stlMeshDefects, threeMfMeshDefects, type MeshDefects } from '../geometry/meshCheck'
 import type { JscadGeometry } from '../geometry/types'
 import { createKeycap3mfAssembly, createKeycapAssembly } from '../keycap/model'
@@ -17,7 +16,7 @@ import { deriveMicrophoneStand } from '../microphone/derive'
 import { createMicrophoneAssembly, createMicrophoneBase, createMicrophoneHolder, createMicrophoneMast } from '../microphone/model'
 import { defaultMicrophoneStandParameters } from '../microphone/parameters'
 import { createTesterAssembly, createTesterPrint, defaultTesterParameters } from '../switchTester/model'
-import { createRetentionPinPrint, serializeBambuAssembly3mf } from './download'
+import { createRetentionPinPrint, serializeBambuAssembly3mf, serializeMicrophoneAssembly3mf, serializeStandAssembly3mf } from './download'
 
 // Mirrors download.ts moveToOrigin, which downloadKeycapPart applies before export.
 function atOrigin(geometry: JscadGeometry): JscadGeometry {
@@ -99,10 +98,8 @@ describe('keycap meshes across valid parameters', () => {
 describe('3MF objects are closed manifolds', () => {
   for (const [name, parameters] of Object.entries(standSettings)) {
     it(`instrument stand ${name}`, () => {
-      const geometries = createAssembly(deriveDimensions(parameters)).map((part) => part.geometry)
-      const data = threeMfSerializer.serialize({ unit: 'millimeter', compress: true }, ...geometries) as ArrayBuffer[]
-      const objects = threeMfMeshDefects(data)
-      expect(objects.length).toBeGreaterThan(0)
+      const objects = threeMfMeshDefects(serializeStandAssembly3mf(deriveDimensions(parameters)))
+      expect(objects).toHaveLength(12)
       for (const defects of objects) expectClean(defects)
     })
   }
@@ -116,12 +113,10 @@ describe('3MF objects are closed manifolds', () => {
   }
 
   it('videomic stand', () => {
-    const geometries = createMicrophoneAssembly(deriveMicrophoneStand(defaultMicrophoneStandParameters))
-      .filter((part) => part.printable !== false)
-      .map((part) => part.geometry)
-    const data = threeMfSerializer.serialize({ unit: 'millimeter', compress: true }, ...geometries) as ArrayBuffer[]
-    const objects = threeMfMeshDefects(data)
-    expect(objects).toHaveLength(geometries.length)
+    const d = deriveMicrophoneStand(defaultMicrophoneStandParameters)
+    const printable = createMicrophoneAssembly(d).filter((part) => part.printable !== false)
+    const objects = threeMfMeshDefects(serializeMicrophoneAssembly3mf(d))
+    expect(objects).toHaveLength(printable.length)
     for (const defects of objects) expectClean(defects)
   })
 

@@ -1,6 +1,7 @@
-import threeMfSerializer from '@jscad/3mf-serializer'
 import stlSerializer from '@jscad/stl-serializer'
 import { describe, expect, it } from 'vitest'
+import { serializeMicrophoneAssembly3mf } from '../export/download'
+import { threeMfMeshDefects } from '../geometry/meshCheck'
 import { deriveMicrophoneStand } from './derive'
 import { createMicrophoneAssembly } from './model'
 import { defaultMicrophoneStandParameters } from './parameters'
@@ -19,11 +20,8 @@ describe('VideoMic Me-C model serialization', () => {
   })
 
   it('serializes a three-part 3MF without the reference microphone', () => {
-    const chunks = threeMfSerializer.serialize(
-      { unit: 'millimeter', compress: true },
-      ...printable.map((part) => part.geometry),
-    )
-    const size = chunks.reduce((total: number, chunk: ArrayBuffer) => total + chunk.byteLength, 0)
-    expect(size).toBeGreaterThan(1_000)
+    const objects = threeMfMeshDefects(serializeMicrophoneAssembly3mf(dimensions))
+    expect(objects).toHaveLength(3)
+    for (const defects of objects) expect(defects.triangles).toBeGreaterThan(0)
   })
 })

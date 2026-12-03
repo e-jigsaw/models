@@ -15,11 +15,12 @@ const a = cuboid({ size: [BOX_SIZE, BOX_SIZE, BOX_SIZE] })
 const b = cuboid({ size: [BOX_SIZE, BOX_SIZE, BOX_SIZE], center: [BOX_OFFSET, BOX_OFFSET, BOX_OFFSET] })
 
 describe('threeMfMeshDefects', () => {
-  it('reads every mesh object of a JSCAD 3MF', () => {
+  it('judges connectivity by vertex index, as slicers do', () => {
+    // @jscad/3mf-serializer writes three fresh vertices per triangle, so no edge is shared by index.
     const data = threeMfSerializer.serialize({ unit: 'millimeter', compress: true }, union3(a, b), a) as BlobPart[]
     const defects = threeMfMeshDefects(data)
     expect(defects).toHaveLength(2)
-    defects.forEach((entry) => expect(entry).toMatchObject(CLEAN))
+    defects.forEach((entry) => expect(entry.openEdges).toBe(entry.triangles * 3))
   })
 
   it('skips the component-only assembly object of a Bambu 3MF', () => {

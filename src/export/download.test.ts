@@ -1,4 +1,3 @@
-import threeMfSerializer from '@jscad/3mf-serializer'
 import { measurements, primitives } from '@jscad/modeling'
 import stlSerializer from '@jscad/stl-serializer'
 import { strFromU8, unzipSync } from 'fflate'
@@ -9,7 +8,7 @@ import { defaultParameters } from '../domain/parameters'
 import { createAssembly, createBeam, createLeg, retentionHoleYPositions, retentionPinDimensions } from '../geometry/model'
 import { createKeycap3mfAssembly } from '../keycap/model'
 import { defaultKeycapParameters } from '../keycap/parameters'
-import { createRetentionPinPrint, serializeBambuAssembly3mf } from './download'
+import { createRetentionPinPrint, serializeBambuAssembly3mf, serializeStandAssembly3mf } from './download'
 
 describe('model serialization', () => {
   const dimensions = deriveDimensions(defaultParameters)
@@ -23,10 +22,12 @@ describe('model serialization', () => {
   it('serializes the twelve-part assembly as 3MF', () => {
     const assembly = createAssembly(dimensions)
     expect(assembly).toHaveLength(12)
-    const geometries = assembly.map((part) => part.geometry)
-    const parts = threeMfSerializer.serialize({ unit: 'millimeter', compress: true }, ...geometries)
-    const size = parts.reduce((total: number, part: ArrayBuffer) => total + part.byteLength, 0)
-    expect(size).toBeGreaterThan(1_000)
+    const [data] = serializeStandAssembly3mf(dimensions)
+    const model = strFromU8(unzipSync(new Uint8Array(data as ArrayBuffer))['3D/3dmodel.model'])
+    expect((model.match(/<item objectid=/g) ?? [])).toHaveLength(12)
+    expect(model).not.toContain('<components>')
+    expect(model).toContain('name="left-leg"')
+    expect(model).toContain('name="rear-pin-4"')
   })
 
   it('serializes the keycap as one Bambu object with two colored parts', () => {

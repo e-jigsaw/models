@@ -42,8 +42,11 @@ function isDegenerate([a, b, c]: Triangle): boolean {
   return cross.every((component) => component === 0)
 }
 
-/** Counts boundary / over-shared undirected edges and degenerate triangles; vertices are identified by float32 xyz. */
-function analyze(triangles: Triangle[]): MeshDefects {
+/**
+ * Counts boundary / over-shared undirected edges and degenerate triangles. A triangle holds vertex ids:
+ * float32 xyz keys for STL (which has no indices), vertex indices for 3MF. `position` maps an id to its key.
+ */
+function analyze(triangles: Triangle[], position: (id: string) => string = (id) => id): MeshDefects {
   const edgeUse = new Map<string, number>()
   triangles.forEach((triangle) =>
     CORNERS.forEach((corner) => {
@@ -59,7 +62,7 @@ function analyze(triangles: Triangle[]): MeshDefects {
     triangles: triangles.length,
     openEdges: uses.filter((count) => count < SHARED_EDGE_FACES).length,
     overSharedEdges: uses.filter((count) => count > SHARED_EDGE_FACES).length,
-    degenerateTriangles: triangles.filter(isDegenerate).length,
+    degenerateTriangles: triangles.filter(([a, b, c]) => isDegenerate([position(a), position(b), position(c)])).length,
   }
 }
 
@@ -109,15 +112,16 @@ function modelObjectDefects(xml: string): MeshDefects[] {
       const vertices = (object.match(VERTEX_TAG) ?? []).map((tag) =>
         vertexKey(Number(attribute(tag, 'x')), Number(attribute(tag, 'y')), Number(attribute(tag, 'z'))),
       )
+      // Slicers such as Bambu Studio join triangles by vertex index, so edges are keyed by index here.
       const triangles = (object.match(TRIANGLE_TAG) ?? []).map((tag): Triangle => {
         const [a, b, c] = ['v1', 'v2', 'v3'].map((name) => {
-          const vertex = vertices[Number(attribute(tag, name))]
-          if (vertex === undefined) throw new Error(`3MF triangle references a missing vertex: ${tag}`)
-          return vertex
+          const index = attribute(tag, name)
+          if (vertices[Number(index)] === undefined) throw new Error(`3MF triangle references a missing vertex: ${tag}`)
+          return index
         })
         return [a, b, c]
       })
-      return analyze(triangles)
+      return analyze(triangles, (index) => vertices[Number(index)])
     })
 }
 
