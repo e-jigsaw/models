@@ -1,5 +1,6 @@
 import threeMfSerializer from '@jscad/3mf-serializer'
 import stlSerializer from '@jscad/stl-serializer'
+import { measurements, transforms } from '@jscad/modeling'
 import { describe, expect, it } from 'vitest'
 import { createBlankPanel, defaultBlankPanelParameters } from '../eurorackPanel/model'
 import { defaultClipParameters } from '../clip/parameters'
@@ -9,13 +10,21 @@ import { defaultParameters } from '../domain/parameters'
 import { createAssembly, createBeam, createLeg } from '../geometry/model'
 import { stlMeshDefects, threeMfMeshDefects, type MeshDefects } from '../geometry/meshCheck'
 import type { JscadGeometry } from '../geometry/types'
-import { createKeycap3mfAssembly } from '../keycap/model'
-import { defaultKeycapParameters } from '../keycap/parameters'
+import { createKeycap3mfAssembly, createKeycapAssembly } from '../keycap/model'
+import { defaultKeycapParameters, type CherryRow } from '../keycap/parameters'
 import { deriveMicrophoneStand } from '../microphone/derive'
 import { createMicrophoneAssembly, createMicrophoneBase, createMicrophoneHolder, createMicrophoneMast } from '../microphone/model'
 import { defaultMicrophoneStandParameters } from '../microphone/parameters'
 import { createTesterAssembly, createTesterPrint, defaultTesterParameters } from '../switchTester/model'
 import { createRetentionPinPrint, serializeBambuAssembly3mf } from './download'
+
+// Mirrors download.ts moveToOrigin, which downloadKeycapPart applies before export.
+function atOrigin(geometry: JscadGeometry): JscadGeometry {
+  const [minimum] = measurements.measureBoundingBox(geometry)
+  return transforms.translate([-minimum[0], -minimum[1], -minimum[2]], geometry) as JscadGeometry
+}
+
+const KEYCAP_ROWS: CherryRow[] = [1, 2, 3, 4]
 
 const CLEAN: Omit<MeshDefects, 'triangles'> = { openEdges: 0, overSharedEdges: 0, degenerateTriangles: 0 }
 
@@ -59,9 +68,14 @@ describe('printable meshes are closed manifolds (STL)', () => {
   it('monitor clip', () => expectStlClean(createMonitorClip(defaultClipParameters)))
   it('switch tester', () => expectStlClean(createTesterPrint(defaultTesterParameters)))
   it('eurorack blank panel', () => expectStlClean(createBlankPanel(defaultBlankPanelParameters)))
-  it('keycap parts', () => {
-    for (const part of createKeycap3mfAssembly(defaultKeycapParameters)) expectStlClean(part.geometry)
-  })
+  for (const row of KEYCAP_ROWS) {
+    it(`keycap parts row ${row}`, () => {
+      const parameters = { ...defaultKeycapParameters, row }
+      for (const part of createKeycap3mfAssembly(parameters)) expectStlClean(part.geometry)
+      // The STL buttons export these (keycap-body, top-accent) after moveToOrigin.
+      for (const part of createKeycapAssembly(parameters)) expectStlClean(atOrigin(part.geometry))
+    })
+  }
 })
 
 describe('3MF objects are closed manifolds', () => {
@@ -75,9 +89,21 @@ describe('3MF objects are closed manifolds', () => {
     })
   }
 
-  it('keycap', () => {
-    const objects = threeMfMeshDefects(serializeBambuAssembly3mf(createKeycap3mfAssembly(defaultKeycapParameters), 'keycap'))
-    expect(objects.length).toBeGreaterThan(0)
+  for (const row of KEYCAP_ROWS) {
+    it(`keycap row ${row}`, () => {
+      const objects = threeMfMeshDefects(serializeBambuAssembly3mf(createKeycap3mfAssembly({ ...defaultKeycapParameters, row }), 'keycap'))
+      expect(objects.length).toBeGreaterThan(0)
+      for (const defects of objects) expectClean(defects)
+    })
+  }
+
+  it('videomic stand', () => {
+    const geometries = createMicrophoneAssembly(deriveMicrophoneStand(defaultMicrophoneStandParameters))
+      .filter((part) => part.printable !== false)
+      .map((part) => part.geometry)
+    const data = threeMfSerializer.serialize({ unit: 'millimeter', compress: true }, ...geometries) as ArrayBuffer[]
+    const objects = threeMfMeshDefects(data)
+    expect(objects).toHaveLength(geometries.length)
     for (const defects of objects) expectClean(defects)
   })
 
