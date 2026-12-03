@@ -4,7 +4,7 @@ import type { AssemblyPart, JscadGeometry } from './types'
 
 export type { AssemblyPart, JscadGeometry } from './types'
 
-const { circle, cylinder, polygon, rectangle } = primitives
+const { circle, cuboid, cylinder, polygon, rectangle } = primitives
 const { hull } = hulls
 const { extrudeLinear } = extrusions
 const { rotateX, translate } = transforms
@@ -99,15 +99,80 @@ export function createBeam(d: DerivedDimensions, chamberId: string): JscadGeomet
   return subtract(beam, ...retentionHoles) as JscadGeometry
 }
 
+export type RetentionPinDimensions = {
+  chamberId: string
+  x: number
+  shaftDiameter: number
+  headRadius: number
+  headThickness: number
+  headBottomZ: number
+  shaftBottomZ: number
+  flatOffset: number
+}
+
+const retentionPinHeadRadius = 3
+const retentionPinHeadThickness = 1.5
+const retentionPinShaftExtension = 2
+
+export function retentionPinDimensions(d: DerivedDimensions, chamberId: string): RetentionPinDimensions {
+  const profile = d.beamChamberProfiles.find((candidate) => candidate.id === chamberId)!
+  const slope = (profile.topRight - profile.topLeft) / profile.width
+  const topAtCenter = (profile.topLeft + profile.topRight) / 2
+  return {
+    chamberId,
+    x: profile.centerX,
+    shaftDiameter: d.retentionHoleDiameter - 2 * d.fitClearance,
+    headRadius: retentionPinHeadRadius,
+    headThickness: retentionPinHeadThickness,
+    headBottomZ: topAtCenter + retentionPinHeadRadius * slope,
+    shaftBottomZ: profile.bottom - retentionPinShaftExtension,
+    flatOffset: d.retentionHoleDiameter / 2,
+  }
+}
+
+export function createRetentionPin(d: DerivedDimensions, chamberId: string): JscadGeometry {
+  const pin = retentionPinDimensions(d, chamberId)
+  const headTopZ = pin.headBottomZ + pin.headThickness
+  const head = translate(
+    [pin.x, 0, pin.headBottomZ + pin.headThickness / 2],
+    cylinder({ height: pin.headThickness, radius: pin.headRadius, segments: 32 }),
+  )
+  const cutSize = pin.headRadius * 2 + 2
+  const flatCut = translate(
+    [pin.x, pin.flatOffset + cutSize / 2, pin.headBottomZ + pin.headThickness / 2],
+    cuboid({ size: [cutSize, cutSize, pin.headThickness + 2] }),
+  )
+  const shaftHeight = headTopZ - pin.shaftBottomZ
+  const shaft = translate(
+    [pin.x, 0, pin.shaftBottomZ + shaftHeight / 2],
+    cylinder({ height: shaftHeight, radius: pin.shaftDiameter / 2, segments: 32 }),
+  )
+  return union(subtract(head, flatCut), shaft) as JscadGeometry
+}
+
 export function createAssembly(d: DerivedDimensions): AssemblyPart[] {
   const leg = createLeg(d)
   const frontBeam = createBeam(d, d.frontBeamChamber)
   const rearBeam = createBeam(d, d.rearBeamChamber)
   const legOffset = (d.standWidth - d.legThickness) / 2
+  const pinParts = (prefix: string, chamberId: string): AssemblyPart[] => {
+    const pin = createRetentionPin(d, chamberId)
+    return retentionHoleYPositions(d).map((y, index) => {
+      const nearestLegY = Math.abs(y - legOffset) <= Math.abs(y + legOffset) ? legOffset : -legOffset
+      const oriented = nearestLegY < y ? transforms.mirrorY(pin) : pin
+      return {
+        id: `${prefix}-pin-${index + 1}`,
+        color: '#57c7ff',
+        geometry: translate([0, y, 0], oriented) as JscadGeometry,
+      }
+    })
+  }
   return [
     { id: 'left-leg', color: '#d9ff57', geometry: translate([0, -legOffset, 0], leg) as JscadGeometry },
     { id: 'right-leg', color: '#d9ff57', geometry: translate([0, legOffset, 0], leg) as JscadGeometry },
     { id: 'front-beam', color: '#ff784f', geometry: frontBeam },
     { id: 'rear-beam', color: '#ff784f', geometry: rearBeam },
+    ...pinParts('front', d.frontBeamChamber),
+    ...pinParts('rear', d.rearBeamChamber),
   ]
 }
