@@ -9,7 +9,8 @@ const POSITION_PROPS = 3
 const X = 0
 const Y = 1
 const Z = 2
-// Surfaces move by less than this (mm); two orders below print resolution.
+// Surfaces move by less than this (mm) per simplify call. float32 rounding of inputs plus
+// simplify drift add up with every chained boolean call, but the total stays far below print resolution.
 const SIMPLIFY_TOLERANCE_MM = 0.0001
 const NOT_INITIALIZED_MESSAGE = 'initCsg() must be awaited before CSG operations'
 
@@ -48,12 +49,10 @@ function requireWasm(): ManifoldToplevel {
   return wasm
 }
 
+/** Throws on a manifold error status. Never deletes: the caller owns the manifold and frees it. */
 function assertValid(manifold: Manifold, context: string) {
   const status = manifold.status()
-  if (status !== 'NoError') {
-    manifold.delete()
-    throw new Error(`Manifold ${context} failed: ${status}`)
-  }
+  if (status !== 'NoError') throw new Error(`Manifold ${context} failed: ${status}`)
 }
 
 /** Fan-triangulates a convex polygon given as vertex indices, dropping collapsed triangles. */
@@ -92,7 +91,12 @@ function toManifold(module: ManifoldToplevel, geometry: JscadGeometry): Manifold
   })
   mesh.merge()
   const manifold = new module.Manifold(mesh)
-  assertValid(manifold, 'input conversion')
+  try {
+    assertValid(manifold, 'input conversion')
+  } catch (error: unknown) {
+    manifold.delete()
+    throw error
+  }
   return manifold
 }
 
@@ -119,8 +123,7 @@ function runBoolean(op: BooleanOp, inputs: JscadGeometry[]): JscadGeometry {
     inputs.forEach((geometry) => manifolds.push(toManifold(module, geometry)))
     const raw = module.Manifold[op](manifolds)
     try {
-      const status = raw.status()
-      if (status !== 'NoError') throw new Error(`Manifold ${op} failed: ${status}`)
+      assertValid(raw, op)
       // Collapses zero-area sliver triangles that boolean ops can leave on near-coincident surfaces.
       const result = raw.simplify(SIMPLIFY_TOLERANCE_MM)
       try {

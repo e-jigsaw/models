@@ -1,4 +1,4 @@
-import { booleans, measurements, primitives, transforms } from '@jscad/modeling'
+import { booleans, geometries, measurements, primitives, transforms } from '@jscad/modeling'
 import stlSerializer from '@jscad/stl-serializer'
 import { describe, expect, it, vi } from 'vitest'
 import { extrude3, intersect3, subtract3, union3 } from './csg'
@@ -142,5 +142,18 @@ describe('extrude3', () => {
     const defects = stlMeshDefects(stlSerializer.serialize({ binary: true }, solid) as ArrayBuffer[])
     expect([defects.openEdges, defects.overSharedEdges, defects.degenerateTriangles]).toEqual([0, 0, 0])
     expect(() => union3(solid)).not.toThrow()
+  })
+})
+
+describe('manifold error reporting', () => {
+  it('surfaces the real manifold status from extrude3 instead of a double-delete BindingError', () => {
+    const square = primitives.rectangle({ size: [1, 1] })
+    expect(() => extrude3(square, Number.NaN)).toThrow('Manifold extrusion failed: InvalidConstruction')
+    expect(() => extrude3(square, -1)).toThrow('Manifold extrusion failed: InvalidConstruction')
+  })
+
+  it('rejects an open mesh with a manifold error rather than a BindingError', () => {
+    const openMesh = geometries.geom3.create([geometries.poly3.create([[0, 0, 0], [1, 0, 0], [0, 1, 0]])])
+    expect(() => union3(openMesh)).toThrow(/not manifold|Manifold input conversion failed/i)
   })
 })
