@@ -1,0 +1,142 @@
+import { geometries } from '@jscad/modeling'
+import Module, { type Manifold, type ManifoldToplevel } from 'manifold-3d'
+import wasmUrl from 'manifold-3d/manifold.wasm?url'
+import type { JscadGeometry } from './types'
+
+const { geom3, poly3 } = geometries
+
+const POSITION_PROPS = 3
+const X = 0
+const Y = 1
+const Z = 2
+const NOT_INITIALIZED_MESSAGE = 'initCsg() must be awaited before CSG operations'
+
+type Vec3 = [number, number, number]
+type BooleanOp = 'union' | 'difference' | 'intersection'
+
+let wasm: ManifoldToplevel | undefined
+let pending: Promise<void> | undefined
+
+function isNode() {
+  return typeof globalThis.process?.versions?.node === 'string'
+}
+
+async function loadWasm() {
+  try {
+    const module = await (isNode() ? Module() : Module({ locateFile: () => wasmUrl }))
+    module.setup()
+    wasm = module
+  } catch (error: unknown) {
+    pending = undefined
+    throw error
+  }
+}
+
+/** Loads the manifold-3d wasm module. Idempotent; must resolve before any *3 helper is called. */
+export function initCsg(): Promise<void> {
+  if (wasm) return Promise.resolve()
+  pending ??= loadWasm()
+  return pending
+}
+
+function requireWasm(): ManifoldToplevel {
+  if (!wasm) throw new Error(NOT_INITIALIZED_MESSAGE)
+  return wasm
+}
+
+function assertValid(manifold: Manifold, context: string) {
+  const status = manifold.status()
+  if (status !== 'NoError') {
+    manifold.delete()
+    throw new Error(`Manifold ${context} failed: ${status}`)
+  }
+}
+
+/** Fan-triangulates a convex polygon given as vertex indices, dropping collapsed triangles. */
+function fanTriangles(indices: number[]): number[] {
+  const [apex, ...rim] = indices
+  return rim
+    .slice(0, -1)
+    .map((b, corner) => [apex, b, rim[corner + 1]])
+    .filter(([a, b, c]) => a !== b && b !== c && a !== c)
+    .flat()
+}
+
+function toManifold(module: ManifoldToplevel, geometry: JscadGeometry): Manifold {
+  const positions: number[] = []
+  const indexByKey = new Map<string, number>()
+
+  const vertexIndex = (vertex: readonly number[]) => {
+    const point = [Math.fround(vertex[X]), Math.fround(vertex[Y]), Math.fround(vertex[Z])]
+    const key = point.join(',')
+    const known = indexByKey.get(key)
+    if (known !== undefined) return known
+    const index = positions.length / POSITION_PROPS
+    indexByKey.set(key, index)
+    positions.push(...point)
+    return index
+  }
+
+  const triangles = geom3
+    .toPolygons(geometry)
+    .flatMap((polygon) => fanTriangles(polygon.vertices.map(vertexIndex)))
+
+  const mesh = new module.Mesh({
+    numProp: POSITION_PROPS,
+    vertProperties: new Float32Array(positions),
+    triVerts: new Uint32Array(triangles),
+  })
+  mesh.merge()
+  const manifold = new module.Manifold(mesh)
+  assertValid(manifold, 'input conversion')
+  return manifold
+}
+
+function toGeometry(manifold: Manifold, template: JscadGeometry): JscadGeometry {
+  const { numProp, vertProperties, triVerts } = manifold.getMesh()
+  const vertex = (index: number): Vec3 => {
+    const offset = index * numProp
+    return [vertProperties[offset + X], vertProperties[offset + Y], vertProperties[offset + Z]]
+  }
+  const triangleCount = triVerts.length / POSITION_PROPS
+  const polygons = Array.from({ length: triangleCount }, (_, triangle) => {
+    const offset = triangle * POSITION_PROPS
+    return poly3.create([vertex(triVerts[offset + X]), vertex(triVerts[offset + Y]), vertex(triVerts[offset + Z])])
+  })
+  const result = geom3.create(polygons)
+  return template.color ? { ...result, color: template.color } : result
+}
+
+function runBoolean(op: BooleanOp, inputs: JscadGeometry[]): JscadGeometry {
+  const module = requireWasm()
+  if (inputs.length === 0) throw new Error(`${op} requires at least one geometry`)
+  const manifolds: Manifold[] = []
+  try {
+    inputs.forEach((geometry) => manifolds.push(toManifold(module, geometry)))
+    const result = module.Manifold[op](manifolds)
+    try {
+      const status = result.status()
+      if (status !== 'NoError') throw new Error(`Manifold ${op} failed: ${status}`)
+      return toGeometry(result, inputs[0])
+    } finally {
+      result.delete()
+    }
+  } finally {
+    manifolds.forEach((manifold) => manifold.delete())
+  }
+}
+
+/** 3D union through manifold-3d. Produces a watertight mesh. */
+export function union3(...geometries: JscadGeometry[]): JscadGeometry {
+  return runBoolean('union', geometries)
+}
+
+/** Subtracts every cutter from base through manifold-3d. */
+export function subtract3(base: JscadGeometry, ...cutters: JscadGeometry[]): JscadGeometry {
+  return runBoolean('difference', [base, ...cutters])
+}
+
+/** 3D intersection through manifold-3d. */
+export function intersect3(...geometries: JscadGeometry[]): JscadGeometry {
+  return runBoolean('intersection', geometries)
+}
