@@ -1,7 +1,7 @@
-import threeMfSerializer from '@jscad/3mf-serializer'
-import { booleans, measurements, primitives } from '@jscad/modeling'
+import { measurements, primitives } from '@jscad/modeling'
 import stlSerializer from '@jscad/stl-serializer'
 import { strFromU8, unzipSync } from 'fflate'
+import { intersect3 } from '../geometry/csg'
 import { describe, expect, it } from 'vitest'
 import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'
@@ -9,7 +9,7 @@ import { createAssembly, createBeam, createLeg, retentionHoleYPositions, retenti
 import { createClockStandAssembly, defaultClockStandParameters } from '../alarmClockStand/model'
 import { createKeycap3mfAssembly } from '../keycap/model'
 import { defaultKeycapParameters } from '../keycap/parameters'
-import { createRetentionPinPrint, serializeBambuAssembly3mf } from './download'
+import { createRetentionPinPrint, serializeBambuAssembly3mf, serializeStandAssembly3mf } from './download'
 
 describe('model serialization', () => {
   const dimensions = deriveDimensions(defaultParameters)
@@ -23,10 +23,12 @@ describe('model serialization', () => {
   it('serializes the twelve-part assembly as 3MF', () => {
     const assembly = createAssembly(dimensions)
     expect(assembly).toHaveLength(12)
-    const geometries = assembly.map((part) => part.geometry)
-    const parts = threeMfSerializer.serialize({ unit: 'millimeter', compress: true }, ...geometries)
-    const size = parts.reduce((total: number, part: ArrayBuffer) => total + part.byteLength, 0)
-    expect(size).toBeGreaterThan(1_000)
+    const [data] = serializeStandAssembly3mf(dimensions)
+    const model = strFromU8(unzipSync(new Uint8Array(data as ArrayBuffer))['3D/3dmodel.model'])
+    expect((model.match(/<item objectid=/g) ?? [])).toHaveLength(12)
+    expect(model).not.toContain('<components>')
+    expect(model).toContain('name="left-leg"')
+    expect(model).toContain('name="rear-pin-4"')
   })
 
   it('serializes the keycap as one Bambu object with two colored parts', () => {
@@ -57,13 +59,15 @@ describe('model serialization', () => {
   })
 
   it('creates different beam profiles from the selected grid chambers', () => {
-    const front = stlSerializer.serialize({ binary: true }, createBeam(dimensions, dimensions.frontBeamChamber))
-    const rear = stlSerializer.serialize({ binary: true }, createBeam(dimensions, dimensions.rearBeamChamber))
+    const frontBeam = createBeam(dimensions, dimensions.frontBeamChamber)
+    const rearBeam = createBeam(dimensions, dimensions.rearBeamChamber)
+    const front = stlSerializer.serialize({ binary: true }, frontBeam)
+    const rear = stlSerializer.serialize({ binary: true }, rearBeam)
     const frontSize = front.reduce((total: number, part: ArrayBuffer) => total + part.byteLength, 0)
     const rearSize = rear.reduce((total: number, part: ArrayBuffer) => total + part.byteLength, 0)
     expect(frontSize).toBeGreaterThan(1_000)
     expect(rearSize).toBeGreaterThan(1_000)
-    expect(frontSize).not.toBe(rearSize)
+    expect(measurements.measureVolume(frontBeam)).not.toBe(measurements.measureVolume(rearBeam))
   })
 
   it('places retention holes on both sides of each leg', () => {
@@ -89,7 +93,7 @@ describe('model serialization', () => {
       expect(min[2]).toBeCloseTo(0)
       expect(max[2]).toBeCloseTo(pin.headBottomZ + pin.headThickness - pin.shaftBottomZ)
 
-      const slab = booleans.intersect(
+      const slab = intersect3(
         geometry,
         cuboidSlab(min[0] - 1, max[0] + 1, min[1] - 1, max[1] + 1),
       )

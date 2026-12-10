@@ -1,8 +1,8 @@
-import { booleans, hulls, primitives, transforms } from '@jscad/modeling'
+import { hulls, primitives, transforms } from '@jscad/modeling'
+import { subtract3, union3 } from '../geometry/csg'
 import type { AssemblyPart, JscadGeometry } from '../geometry/model'
 import { VIDEOMIC_ME_C, type MicrophoneStandDimensions } from './derive'
 
-const { subtract, union } = booleans
 const { hull } = hulls
 const { cuboid, cylinder, sphere } = primitives
 const { rotateY, translate } = transforms
@@ -32,7 +32,7 @@ export function createMicrophoneBase(d: MicrophoneStandDimensions): JscadGeometr
       segments: 48,
     }),
   )
-  return subtract(union(hub, ...feet), socket) as JscadGeometry
+  return subtract3(union3(hub, ...feet), socket) as JscadGeometry
 }
 
 export function createMicrophoneMast(d: MicrophoneStandDimensions): JscadGeometry {
@@ -66,7 +66,7 @@ export function createMicrophoneHolder(d: MicrophoneStandDimensions): JscadGeome
   })
   const collar = translate(
     collarCenter,
-    rotateY(tilt, subtract(outer, inner, bottomOpening)),
+    rotateY(tilt, subtract3(outer, inner, bottomOpening)),
   )
 
   const rodRadius = Math.max(2.6, d.holderWall * 0.9)
@@ -102,7 +102,7 @@ export function createMicrophoneHolder(d: MicrophoneStandDimensions): JscadGeome
     }),
   )
 
-  return union(collar, ...supports, subtract(bossOuter, bossSocket)) as JscadGeometry
+  return union3(collar, ...supports, subtract3(bossOuter, bossSocket)) as JscadGeometry
 }
 
 export function createMicrophoneReference(d: MicrophoneStandDimensions): JscadGeometry {

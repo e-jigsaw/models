@@ -1,5 +1,6 @@
-import { booleans, extrusions, hulls, primitives, transforms } from '@jscad/modeling'
+import { booleans, hulls, primitives, transforms } from '@jscad/modeling'
 import type { ValidationMessage } from '../domain/validate'
+import { extrude3 } from '../geometry/csg'
 import type { AssemblyPart, JscadGeometry } from '../geometry/types'
 
 export type BlankPanelParameters = { hp: number; thickness: number }
@@ -68,7 +69,7 @@ export function createBlankPanel(p: BlankPanelParameters): JscadGeometry {
   const width = blankPanelWidth(p.hp)
   const outline = transforms.translate([width / 2, BLANK_PANEL.height / 2, 0], primitives.rectangle({ size: [width, BLANK_PANEL.height] }))
   const face = booleans.subtract(outline, ...blankPanelHoles(p.hp).map(holeShape))
-  return extrusions.extrudeLinear({ height: p.thickness }, face)
+  return extrude3(face, p.thickness)
 }
 
 export function createBlankPanelAssembly(p: BlankPanelParameters): AssemblyPart[] {
