@@ -52,6 +52,7 @@ describe('model serialization', () => {
     const [data] = serializeBambuAssembly3mf(createClockStandAssembly(defaultClockStandParameters, true), 'alarm-clock-stand')
     const model = strFromU8(unzipSync(new Uint8Array(data as ArrayBuffer))['3D/3dmodel.model'])
     expect(model).toContain('alarm-clock-stand')
+    expect(model.match(/<item /g) ?? []).toHaveLength(1)
     expect(model).toContain('<m:color color="#C9B79CFF"/>')
   })
 

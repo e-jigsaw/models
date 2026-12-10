@@ -47,6 +47,15 @@ describe('alarm clock stand', () => {
       expect(b.from[2]).toBeCloseTo(10)
       expect(b.to[2]).toBeCloseTo(290)
     })
+    // Clockwise seen from above: brace 0 runs along the -x face toward +y, brace 1 along the +y face toward +x.
+    expect(braces[0].from[0]).toBeLessThan(0)
+    expect(braces[0].from[1]).toBeLessThan(0)
+    expect(braces[0].to[0]).toBeLessThan(0)
+    expect(braces[0].to[1]).toBeGreaterThan(0)
+    expect(braces[1].from[0]).toBeLessThan(0)
+    expect(braces[1].from[1]).toBeGreaterThan(0)
+    expect(braces[1].to[0]).toBeGreaterThan(0)
+    expect(braces[1].to[1]).toBeGreaterThan(0)
     for (const b of braces) {
       const p = lerp3(b.from, b.to, 0.25)
       expect(hit(model, ...p)).toBeCloseTo(0.001)
@@ -70,6 +79,7 @@ describe('alarm clock stand', () => {
       { ...defaults, clockWidth: 260, splay: 60 },
       { ...defaults, braceSize: 24 },
       { ...defaults, height: 120, clockWidth: 250 },
+      { ...defaults, clockWidth: 60, clockDepth: 40, margin: 0, legSize: 40, splay: 0, height: 100, braceSize: 20 },
     ]) {
       expect(validateClockStand(p).some((m) => m.level === 'error')).toBe(true)
       expect(() => createClockStand(p)).toThrow()

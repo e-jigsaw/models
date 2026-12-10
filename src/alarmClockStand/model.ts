@@ -65,7 +65,10 @@ export function validateClockStand(p: ClockStandParameters): ValidationMessage[]
   if (Math.max(floorWidth, floorDepth) > CLOCK_STAND.bedX || Math.min(floorWidth, floorDepth) > CLOCK_STAND.bedY) {
     messages.push({ level: 'error', message: `床の外形${floorWidth}×${floorDepth}mmがベッド${CLOCK_STAND.bedX}×${CLOCK_STAND.bedY}mmに収まらない` })
   }
-  if (p.height > CLOCK_STAND.bedZ) messages.push({ level: 'error', message: `全高はベッド高さ${CLOCK_STAND.bedZ}mm以下に設定` })
+  const { topWidth, topDepth } = clockStandFootprint(p)
+  if (Math.min(topWidth, topDepth) - 2 * p.legSize < 10) {
+    messages.push({ level: 'error', message: '脚同士の間隔が狭すぎる。脚を細くするか幅・奥行きを大きく設定' })
+  }
   for (const b of clockStandBraces(p)) {
     const horizontal = Math.hypot(b.to[0] - b.from[0], b.to[1] - b.from[1])
     if (horizontal > b.to[2] - b.from[2]) {
