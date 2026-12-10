@@ -24,6 +24,7 @@ export function AlarmClockStandWorkspace() {
       <NumberControl label="脚の太さ" name="legSize" value={parameters.legSize} min={12} max={40} step={1} onChange={setNumber} />
       <NumberControl label="脚の開き" name="splay" value={parameters.splay} min={0} max={60} step={1} onChange={setNumber} />
       <NumberControl label="筋交いの太さ" name="braceSize" value={parameters.braceSize} min={6} max={20} step={1} onChange={setNumber} />
+      <NumberControl label="天板の厚さ" name="topThickness" value={parameters.topThickness} min={3} max={15} step={0.5} onChange={setNumber} />
       <p>天板 + 4本脚 + 斜め筋交いの一体成形。縁なし。</p>
     </section></div></aside>
     <section className="stage">

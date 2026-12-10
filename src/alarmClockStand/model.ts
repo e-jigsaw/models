@@ -10,17 +10,18 @@ export type ClockStandParameters = {
   legSize: number
   splay: number
   braceSize: number
+  topThickness: number
 }
 export type Vec3 = [number, number, number]
 
 export const defaultClockStandParameters: ClockStandParameters = {
-  clockWidth: 150, clockDepth: 100, margin: 10, height: 300, legSize: 20, splay: 25, braceSize: 10,
+  clockWidth: 150, clockDepth: 100, margin: 10, height: 300, legSize: 20, splay: 25, braceSize: 10, topThickness: 5,
 }
-export const CLOCK_STAND = { topThickness: 5, bedX: 330, bedY: 320, bedZ: 325 }
+export const CLOCK_STAND = { bedX: 330, bedY: 320, bedZ: 325 }
 
 const RANGES = [
   ['clockWidth', 60, 260, '時計の幅'], ['clockDepth', 40, 220, '時計の奥行き'], ['margin', 0, 30, '余白'],
-  ['height', 100, 320, '全高'], ['legSize', 12, 40, '脚の太さ'], ['splay', 0, 60, '脚の開き'], ['braceSize', 6, 20, '筋交いの太さ'],
+  ['height', 100, 320, '全高'], ['legSize', 12, 40, '脚の太さ'], ['splay', 0, 60, '脚の開き'], ['braceSize', 6, 20, '筋交いの太さ'], ['topThickness', 3, 15, '天板の厚さ'],
 ] as const
 
 export function clockStandFootprint(p: ClockStandParameters) {
@@ -49,7 +50,7 @@ export function clockStandBraces(p: ClockStandParameters) {
       fromCorner: i,
       toCorner,
       from: legAxisAt(p, i, p.braceSize),
-      to: legAxisAt(p, toCorner, p.height - CLOCK_STAND.topThickness - p.braceSize / 2),
+      to: legAxisAt(p, toCorner, p.height - p.topThickness - p.braceSize / 2),
     }
   })
 }
@@ -83,7 +84,7 @@ export function createClockStand(p: ClockStandParameters): JscadGeometry {
   if (validateClockStand(p).some((m) => m.level === 'error')) throw new Error('Invalid alarm clock stand dimensions')
   const { cuboid } = primitives
   const { topWidth, topDepth } = clockStandFootprint(p)
-  const t = CLOCK_STAND.topThickness
+  const t = p.topThickness
   const top = cuboid({ size: [topWidth, topDepth, t], center: [0, 0, p.height - t / 2] })
   const legs = CORNER_SIGNS.map((_, i) => {
     const [fx, fy] = legAxisAt(p, i, 0)

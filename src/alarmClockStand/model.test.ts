@@ -34,6 +34,14 @@ describe('alarm clock stand', () => {
     expect(hit(model, 0, 0, 294)).toBeCloseTo(0)
     expect(hit(model, 0, 0, 150)).toBeCloseTo(0)
   })
+  it('follows the top thickness parameter for the plate and the brace top ends', () => {
+    const thick = { ...defaults, topThickness: 8 }
+    const m = createClockStand(thick)
+    expect(hit(m, 0, 0, 292.5)).toBeCloseTo(0.001)
+    expect(hit(m, 0, 0, 291.5)).toBeCloseTo(0)
+    for (const b of clockStandBraces(thick)) expect(b.to[2]).toBeCloseTo(287)
+    expect(hit(createClockStandPrint(thick), 0, 0, 7.5)).toBeCloseTo(0.001)
+  })
   it('has splayed legs touching the floor at the outer corners', () => {
     for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) expect(hit(model, sx * 100, sy * 75, 0.5)).toBeCloseTo(0.001)
     expect(hit(model, 75, 50, 0.5)).toBeCloseTo(0)
@@ -78,6 +86,8 @@ describe('alarm clock stand', () => {
       { ...defaults, height: 330 },
       { ...defaults, clockWidth: 260, splay: 60 },
       { ...defaults, braceSize: 24 },
+      { ...defaults, topThickness: 2 },
+      { ...defaults, topThickness: 16 },
       { ...defaults, height: 120, clockWidth: 250 },
       { ...defaults, clockWidth: 60, clockDepth: 40, margin: 0, legSize: 40, splay: 0, height: 100, braceSize: 20 },
     ]) {
