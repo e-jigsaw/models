@@ -1,4 +1,5 @@
-import { booleans, hulls, primitives, transforms } from '@jscad/modeling'
+import { hulls, primitives, transforms } from '@jscad/modeling'
+import { union3 } from '../geometry/csg'
 import type { ValidationMessage } from '../domain/validate'
 import type { AssemblyPart, JscadGeometry } from '../geometry/types'
 
@@ -96,7 +97,7 @@ export function createClockStand(p: ClockStandParameters): JscadGeometry {
   })
   const end = (c: Vec3) => cuboid({ size: [p.braceSize, p.braceSize, p.braceSize], center: c })
   const braces = clockStandBraces(p).map((b) => hulls.hull(end(b.from), end(b.to)))
-  return booleans.union(top, ...legs, ...braces)
+  return union3(top, ...legs, ...braces)
 }
 
 export function createClockStandPrint(p: ClockStandParameters): JscadGeometry {
