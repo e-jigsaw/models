@@ -1,4 +1,5 @@
 import threeMfSerializer from '@jscad/3mf-serializer'
+import { createClockStandAssembly, type ClockStandParameters } from '../alarmClockStand/model'
 import { createTesterAssembly, type TesterParameters } from '../switchTester/model'
 import stlSerializer from '@jscad/stl-serializer'
 import { measurements, transforms } from '@jscad/modeling'
@@ -39,6 +40,10 @@ export function downloadStl(geometry: JscadGeometry, filename: string) {
 
 export function downloadTester3mf(parameters: TesterParameters) {
   download(serializeBambuAssembly3mf(createTesterAssembly(parameters, true), 'three-key-switch-tester'), 'model/3mf', 'three-key-switch-tester.3mf')
+}
+
+export function downloadClockStand3mf(parameters: ClockStandParameters) {
+  download(serializeBambuAssembly3mf(createClockStandAssembly(parameters, true), 'alarm-clock-stand'), 'model/3mf', 'alarm-clock-stand.3mf')
 }
 
 export function downloadLeg(d: DerivedDimensions) {

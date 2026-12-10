@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'
 import { createAssembly, createBeam, createLeg, retentionHoleYPositions, retentionPinDimensions } from '../geometry/model'
+import { createClockStandAssembly, defaultClockStandParameters } from '../alarmClockStand/model'
 import { createKeycap3mfAssembly } from '../keycap/model'
 import { defaultKeycapParameters } from '../keycap/parameters'
 import { createRetentionPinPrint, serializeBambuAssembly3mf } from './download'
@@ -45,6 +46,13 @@ describe('model serialization', () => {
     expect(model).toContain('<object id="3" type="model" pid="1" pindex="1" name="top-accent">')
     expect(archive['Metadata/project_settings.config']).toBeUndefined()
     expect(archive['Metadata/model_settings.config']).toBeUndefined()
+  })
+
+  it('serializes the alarm clock stand as one Bambu object', () => {
+    const [data] = serializeBambuAssembly3mf(createClockStandAssembly(defaultClockStandParameters, true), 'alarm-clock-stand')
+    const model = strFromU8(unzipSync(new Uint8Array(data as ArrayBuffer))['3D/3dmodel.model'])
+    expect(model).toContain('alarm-clock-stand')
+    expect(model).toContain('<m:color color="#C9B79CFF"/>')
   })
 
   it('creates different beam profiles from the selected grid chambers', () => {

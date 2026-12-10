@@ -12,6 +12,7 @@
 - `src/clip/`: モニター用クリップ。
 - `src/keycap/`: Cherry Keycap。
 - `src/switchTester/`: 3-Key Switch Tester。
+- `src/alarmClockStand/`: Alarm Clock Stand。
 - `src/components/`: 操作パネルと共通プレビュー。
 - `src/geometry/types.ts`・`src/geometry/toThree.ts`: 共通の部品型と表示用ジオメトリ変換。
 - `src/settings/`・各モデルの `preset.ts`: 設定 JSON の保存・読み込み。
