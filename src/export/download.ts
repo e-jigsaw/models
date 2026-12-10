@@ -1,4 +1,3 @@
-import threeMfSerializer from '@jscad/3mf-serializer'
 import { createTesterAssembly, type TesterParameters } from '../switchTester/model'
 import stlSerializer from '@jscad/stl-serializer'
 import { measurements, transforms } from '@jscad/modeling'
@@ -65,10 +64,12 @@ export function downloadRearPin(d: DerivedDimensions) {
   downloadStl(createRetentionPinPrint(d, d.rearBeamChamber), 'instrument-stand-rear-pin.stl')
 }
 
+export function serializeStandAssembly3mf(d: DerivedDimensions) {
+  return serializeSeparateParts3mf(createAssembly(d))
+}
+
 export function downloadAssembly3mf(d: DerivedDimensions) {
-  const geometries = createAssembly(d).map((part) => part.geometry)
-  const data = threeMfSerializer.serialize({ unit: 'millimeter', compress: true }, ...geometries) as BlobPart[]
-  download(data, 'model/3mf', 'instrument-stand.3mf')
+  download(serializeStandAssembly3mf(d), 'model/3mf', 'instrument-stand.3mf')
 }
 
 function moveToOrigin(geometry: JscadGeometry): JscadGeometry {
@@ -88,12 +89,12 @@ export function downloadMicrophoneHolder(d: MicrophoneStandDimensions) {
   downloadStl(moveToOrigin(createMicrophoneHolder(d)), 'videomic-me-c-holder.stl')
 }
 
+export function serializeMicrophoneAssembly3mf(d: MicrophoneStandDimensions) {
+  return serializeSeparateParts3mf(createMicrophoneAssembly(d).filter((part) => part.printable !== false))
+}
+
 export function downloadMicrophoneAssembly3mf(d: MicrophoneStandDimensions) {
-  const geometries = createMicrophoneAssembly(d)
-    .filter((part) => part.printable !== false)
-    .map((part) => part.geometry)
-  const data = threeMfSerializer.serialize({ unit: 'millimeter', compress: true }, ...geometries) as BlobPart[]
-  download(data, 'model/3mf', 'videomic-me-c-stand.3mf')
+  download(serializeMicrophoneAssembly3mf(d), 'model/3mf', 'videomic-me-c-stand.3mf')
 }
 
 export function downloadMonitorClip(parameters: ClipParameters) {
@@ -151,7 +152,11 @@ function serializeTriangleMesh(geometry: JscadGeometry) {
   return { vertices, triangles }
 }
 
-function createMultipartModel(parts: AssemblyPart[], assemblyName: string) {
+/**
+ * Writes indexed meshes (shared vertices) so slicers see closed solids. With `assemblyName` the parts become
+ * components of one object (one item on the plate); without it every part is its own build item.
+ */
+function createMultipartModel(parts: AssemblyPart[], assemblyName?: string) {
   const assemblyId = parts.length + 1
   const partColors = parts.map((part) => part.color.toUpperCase())
   const colors = [...new Set(partColors)]
@@ -163,13 +168,16 @@ function createMultipartModel(parts: AssemblyPart[], assemblyName: string) {
   const components = parts
     .map((_, index) => `        <component objectid="${index + 1}"/>`)
     .join('\n')
-  const assembly = [
+  const assembly = assemblyName === undefined ? null : [
     `    <object id="${assemblyId}" type="model" name="${escapeXml(assemblyName)}">`,
     '      <components>',
     components,
     '      </components>',
     '    </object>',
   ].join('\n')
+  const items = assembly === null
+    ? parts.map((_, index) => `    <item objectid="${index + 1}"/>`)
+    : [`    <item objectid="${assemblyId}"/>`]
   const objects = parts.map((part, index) => {
     const mesh = serializeTriangleMesh(part.geometry)
     return [
@@ -193,17 +201,25 @@ function createMultipartModel(parts: AssemblyPart[], assemblyName: string) {
     '  <resources>',
     colorGroup,
     objects,
-    assembly,
+    ...(assembly === null ? [] : [assembly]),
     '  </resources>',
     '  <build>',
-    `    <item objectid="${assemblyId}"/>`,
+    ...items,
     '  </build>',
     '</model>',
   ].join('\n')
 }
 
 export function serializeBambuAssembly3mf(parts: AssemblyPart[], assemblyName: string) {
-  const model = createMultipartModel(parts, assemblyName)
+  return package3mf(createMultipartModel(parts, assemblyName))
+}
+
+/** One build item per part, each an indexed mesh. */
+export function serializeSeparateParts3mf(parts: AssemblyPart[]) {
+  return package3mf(createMultipartModel(parts))
+}
+
+function package3mf(model: string) {
   const archive = zipSync({
     '[Content_Types].xml': strToU8([
       '<?xml version="1.0" encoding="UTF-8"?>',

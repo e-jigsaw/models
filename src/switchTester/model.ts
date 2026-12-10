@@ -1,4 +1,5 @@
-import { booleans, extrusions, primitives, transforms } from '@jscad/modeling'
+import { extrusions, primitives, transforms } from '@jscad/modeling'
+import { subtract3 } from '../geometry/csg'
 import type { AssemblyPart } from '../geometry/types'
 
 export type TesterParameters = { holeSize: number; height: number; wallThickness: number }
@@ -20,17 +21,16 @@ export function validateTester(p: TesterParameters): Array<{ level: 'error'; mes
 // https://www.smcelectronics.com/DOWNLOADS/CHERRYMX.PDF
 export function createTester(p: TesterParameters) {
   if (validateTester(p).length) throw new Error('Invalid switch tester dimensions')
-  const { subtract } = booleans
   const { extrudeLinear } = extrusions
   const { roundedRectangle, rectangle } = primitives
   const { translate } = transforms
   const outer = roundedRectangle({ size: [TESTER.width, TESTER.depth], roundRadius: TESTER.radius, segments: 32 })
   const inner = roundedRectangle({ size: [TESTER.width - 2 * p.wallThickness, TESTER.depth - 2 * p.wallThickness], roundRadius: 0.8, segments: 32 })
-  const shell = subtract(
+  const shell = subtract3(
     extrudeLinear({ height: p.height }, outer),
     translate([0, 0, -0.1], extrudeLinear({ height: p.height - TESTER.plateThickness + 0.1 }, inner)),
   )
-  return subtract(shell, ...testerCenters.map((x) => translate([x, 0, -0.1],
+  return subtract3(shell, ...testerCenters.map((x) => translate([x, 0, -0.1],
     extrudeLinear({ height: p.height + 0.2 }, rectangle({ size: [p.holeSize, p.holeSize] })),
   )))
 }

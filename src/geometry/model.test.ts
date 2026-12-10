@@ -1,4 +1,5 @@
-import { booleans, measurements, primitives } from '@jscad/modeling'
+import { measurements, primitives } from '@jscad/modeling'
+import { intersect3 } from './csg'
 import { describe, expect, it } from 'vitest'
 import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'
@@ -74,7 +75,7 @@ describe('retention pins in the assembly', () => {
       for (const id of pinIds) {
         const pin = parts.find((p) => p.id === id)!
         for (const solid of solids) {
-          const overlap = booleans.intersect(pin.geometry, solid.geometry)
+          const overlap = intersect3(pin.geometry, solid.geometry)
           const volume = overlap.polygons.length === 0 ? 0 : measurements.measureVolume(overlap)
           expect(volume, `${id} x ${solid.id}`).toBeLessThan(0.01)
         }
@@ -107,10 +108,10 @@ describe('retention pins in the assembly', () => {
           center: [pinDims.x, y, (beamMin[2] + beamMax[2]) / 2],
           segments: 32,
         })
-        const inHole = booleans.intersect(pin.geometry, hole)
+        const inHole = intersect3(pin.geometry, hole)
         const holeVolume = inHole.polygons.length === 0 ? 0 : measurements.measureVolume(inHole)
         expect(holeVolume, id).toBeGreaterThan(0)
-        const inBeam = booleans.intersect(pin.geometry, beam.geometry)
+        const inBeam = intersect3(pin.geometry, beam.geometry)
         const beamVolume = inBeam.polygons.length === 0 ? 0 : measurements.measureVolume(inBeam)
         expect(beamVolume, id).toBeLessThan(0.01)
       }
