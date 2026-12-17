@@ -17,6 +17,7 @@ import { deriveMicrophoneStand } from '../microphone/derive'
 import { createMicrophoneAssembly, createMicrophoneBase, createMicrophoneHolder, createMicrophoneMast } from '../microphone/model'
 import { defaultMicrophoneStandParameters } from '../microphone/parameters'
 import { createTesterAssembly, createTesterPrint, defaultTesterParameters } from '../switchTester/model'
+import { createWallShelfAssembly, createWallShelfPrint, lpWallShelfParameters, ofudaWallShelfParameters } from '../wallShelf/model'
 import { createRetentionPinPrint, serializeBambuAssembly3mf, serializeMicrophoneAssembly3mf, serializeStandAssembly3mf } from './download'
 
 // Mirrors download.ts moveToOrigin, which downloadKeycapPart applies before export.
@@ -26,6 +27,7 @@ function atOrigin(geometry: JscadGeometry): JscadGeometry {
 }
 
 const KEYCAP_ROWS: CherryRow[] = [1, 2, 3, 4]
+const WALL_SHELF_PARAMETERS = [ofudaWallShelfParameters, lpWallShelfParameters, { ...lpWallShelfParameters, lipAngle: 0 }]
 
 const CLEAN: Omit<MeshDefects, 'triangles'> = { openEdges: 0, overSharedEdges: 0, degenerateTriangles: 0 }
 
@@ -70,6 +72,9 @@ describe('printable meshes are closed manifolds (STL)', () => {
   it('switch tester', () => expectStlClean(createTesterPrint(defaultTesterParameters)))
   it('eurorack blank panel', () => expectStlClean(createBlankPanel(defaultBlankPanelParameters)))
   it('alarm clock stand', () => expectStlClean(createClockStandPrint(defaultClockStandParameters)))
+  it('wall shelf', () => {
+    for (const p of WALL_SHELF_PARAMETERS) expectStlClean(createWallShelfPrint(p))
+  })
   for (const row of KEYCAP_ROWS) {
     it(`keycap parts row ${row}`, () => {
       const parameters = { ...defaultKeycapParameters, row }
@@ -132,5 +137,13 @@ describe('3MF objects are closed manifolds', () => {
     const objects = threeMfMeshDefects(serializeBambuAssembly3mf(createClockStandAssembly(defaultClockStandParameters, true), 'alarm-clock-stand'))
     expect(objects.length).toBeGreaterThan(0)
     for (const defects of objects) expectClean(defects)
+  })
+
+  it('wall shelf', () => {
+    for (const p of WALL_SHELF_PARAMETERS) {
+      const objects = threeMfMeshDefects(serializeBambuAssembly3mf(createWallShelfAssembly(p, true), 'wall-shelf'))
+      expect(objects.length).toBeGreaterThan(0)
+      for (const defects of objects) expectClean(defects)
+    }
   })
 })
