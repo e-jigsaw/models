@@ -88,6 +88,12 @@ export function wallShelfPrintSize(p: WallShelfParameters): [number, number, num
   return [p.shelfWidth, d.totalHeight, p.shelfDepth + d.lipOverhang]
 }
 
+// size is [x, y, z] in the print orientation: (x, y) is the footprint on the bed, z the build height.
+export function fitsWallShelfBed([sx, sy, sz]: [number, number, number]): boolean {
+  const { bedX, bedY, bedZ } = WALL_SHELF_BED
+  return Math.max(sx, sy) <= bedX && Math.min(sx, sy) <= bedY && sz <= bedZ
+}
+
 export function validateWallShelf(p: WallShelfParameters): ValidationMessage[] {
   const messages: ValidationMessage[] = []
   for (const { key, min, max, label, unit } of WALL_SHELF_RANGES) {
@@ -116,7 +122,7 @@ export function validateWallShelf(p: WallShelfParameters): ValidationMessage[] {
 
   const [sx, sy, sz] = wallShelfPrintSize(p)
   const { bedX, bedY, bedZ } = WALL_SHELF_BED
-  if (Math.max(sx, sz) > bedX || Math.min(sx, sz) > bedY || sy > bedZ) {
+  if (!fitsWallShelfBed([sx, sy, sz])) {
     messages.push({ level: 'error', message: `印刷向きの外形${sx}×${sy}×${sz}mmがベッド${bedX}×${bedY}×${bedZ}mmに収まらない` })
   }
 

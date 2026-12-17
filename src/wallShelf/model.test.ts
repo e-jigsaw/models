@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   lpWallShelfParameters,
   ofudaWallShelfParameters,
+  fitsWallShelfBed,
   validateWallShelf,
   WALL_SHELF_PRESETS,
   wallShelfDimensions,
@@ -58,5 +59,10 @@ describe('wall shelf', () => {
     expect(warnings({ ...ofuda, legReach: 40 }).length).toBe(1) // legDrop 67 > legReach 40
     expect(warnings({ ...lp, lipAngle: 30 }).length).toBe(1)
     expect(warnings({ ...ofuda, lipAngle: 0 })).toEqual([]) // no lip, angle irrelevant
+  })
+  it('checks the print size against the bed with the footprint on the bed and z as height', () => {
+    expect(fitsWallShelfBed([320, 100, 300])).toBe(true)
+    expect(fitsWallShelfBed([320, 100, 330])).toBe(false)
+    expect(fitsWallShelfBed([331, 10, 10])).toBe(false)
   })
 })
