@@ -149,7 +149,7 @@ export function createWallShelf(p: WallShelfParameters): JscadGeometry {
   const d = wallShelfDimensions(p)
   const T = p.shelfThickness
   const D = p.shelfDepth
-  // Upper ends of the lip and legs reach down/up to mid-shelf so they fuse with the shelf.
+  // The lip and legs extend vertically to mid-shelf so they fuse with the shelf.
   const embedZ = -T / 2
 
   const shelf = primitives.cuboid({ size: [p.shelfWidth, D, T], center: [0, D / 2, -T / 2] })
@@ -157,21 +157,25 @@ export function createWallShelf(p: WallShelfParameters): JscadGeometry {
   const lip: JscadGeometry[] = []
   if (p.lipHeight > 0) {
     const o = d.lipOverhang
-    const slide = (embedZ * o) / p.lipHeight // y shift of the edges at z = embedZ (≤ 0)
+    // Embedded straight down below the root so it never leaves y ∈ [D - t, D].
     lip.push(extrudeYZ([
-      [D - p.lipThickness + slide, embedZ],
-      [D + slide, embedZ],
+      [D - p.lipThickness, embedZ],
+      [D, embedZ],
+      [D, 0],
       [D + o, p.lipHeight],
       [D - p.lipThickness + o, p.lipHeight],
+      [D - p.lipThickness, 0],
     ], p.shelfWidth))
   }
 
-  // Leg edges run from the wall (y = 0) up to the shelf underside (z = -T) with slope dy/dz = legReach / legDrop.
-  const legRise = ((embedZ + T) * p.legReach) / p.legDrop // y gained when extending from z = -T to z = embedZ
+  // Front edge (legReach, -T) -> (0, -T - legDrop), back edge parallel and legSize inside.
+  // Embedded straight up above its footprint on the shelf underside, so y stays within [legReach - w_y, legReach].
   const legProfile: Vec2[] = [
     [0, -T - p.legDrop],
-    [p.legReach + legRise, embedZ],
-    [p.legReach - d.legWidthAtShelf + legRise, embedZ],
+    [p.legReach, -T],
+    [p.legReach, embedZ],
+    [p.legReach - d.legWidthAtShelf, embedZ],
+    [p.legReach - d.legWidthAtShelf, -T],
     [0, -T - p.legDrop + d.legHeightAtWall],
   ]
   const legs = [-1, 1].map((s) => extrudeYZ(legProfile, p.legSize, (s * p.legSpacing) / 2))

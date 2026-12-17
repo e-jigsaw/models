@@ -99,6 +99,13 @@ describe('wall shelf geometry', () => {
     expect(hit(m, 70, 79.4, -5.2)).toBeCloseTo(0.001)  // front edge at z = -5.2 is y = 79.68
     expect(hit(m, 70, 80.0, -5.2)).toBeCloseTo(0)
   })
+  it('keeps a shallow leg near the front inside the shelf depth', () => {
+    const p = { ...ofuda, legReach: 97, legDrop: 15, tabSpacing: 60 }
+    expect(validateWallShelf(p)).toEqual([])
+    const [min, max] = measureBoundingBox(createWallShelf(p))
+    expect(max[1]).toBeCloseTo(100)
+    expect(min[2]).toBeCloseTo(-20)
+  })
   it('drills a through hole in each tab', () => {
     expect(hit(o, 60, 2, -11)).toBeCloseTo(0)
     expect(hit(o, 60 + 3.5, 2, -11)).toBeCloseTo(0.001)
