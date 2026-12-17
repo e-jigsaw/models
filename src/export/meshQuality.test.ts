@@ -1,6 +1,7 @@
 import stlSerializer from '@jscad/stl-serializer'
 import { measurements, transforms } from '@jscad/modeling'
 import { describe, expect, it } from 'vitest'
+import { createClockStandAssembly, createClockStandPrint, defaultClockStandParameters } from '../alarmClockStand/model'
 import { createBlankPanel, defaultBlankPanelParameters } from '../eurorackPanel/model'
 import { defaultClipParameters } from '../clip/parameters'
 import { createMonitorClip } from '../clip/model'
@@ -68,6 +69,7 @@ describe('printable meshes are closed manifolds (STL)', () => {
   it('monitor clip', () => expectStlClean(createMonitorClip(defaultClipParameters)))
   it('switch tester', () => expectStlClean(createTesterPrint(defaultTesterParameters)))
   it('eurorack blank panel', () => expectStlClean(createBlankPanel(defaultBlankPanelParameters)))
+  it('alarm clock stand', () => expectStlClean(createClockStandPrint(defaultClockStandParameters)))
   for (const row of KEYCAP_ROWS) {
     it(`keycap parts row ${row}`, () => {
       const parameters = { ...defaultKeycapParameters, row }
@@ -122,6 +124,12 @@ describe('3MF objects are closed manifolds', () => {
 
   it('switch tester', () => {
     const objects = threeMfMeshDefects(serializeBambuAssembly3mf(createTesterAssembly(defaultTesterParameters, true), 'tester'))
+    expect(objects.length).toBeGreaterThan(0)
+    for (const defects of objects) expectClean(defects)
+  })
+
+  it('alarm clock stand', () => {
+    const objects = threeMfMeshDefects(serializeBambuAssembly3mf(createClockStandAssembly(defaultClockStandParameters, true), 'alarm-clock-stand'))
     expect(objects.length).toBeGreaterThan(0)
     for (const defects of objects) expectClean(defects)
   })

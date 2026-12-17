@@ -12,6 +12,7 @@
 - `src/clip/`: モニター用クリップ。
 - `src/keycap/`: Cherry Keycap。
 - `src/switchTester/`: 3-Key Switch Tester。
+- `src/alarmClockStand/`: Alarm Clock Stand。
 - `src/components/`: 操作パネルと共通プレビュー。
 - `src/geometry/csg.ts`: manifold-3d による 3D ブーリアン (`union3` / `subtract3` / `intersect3`) と穴あき断面の押し出し (`extrude3`)。`initCsg()` の完了が前提。
 - `src/geometry/types.ts`・`src/geometry/toThree.ts`: 共通の部品型と表示用ジオメトリ変換。
