@@ -28,7 +28,7 @@ export function Preview({
   underside = false,
 }: {
   parts: AssemblyPart[]
-  framing?: 'instrument' | 'microphone' | 'clip' | 'keycap' | 'tester' | 'panel' | 'clock'
+  framing?: 'instrument' | 'microphone' | 'clip' | 'keycap' | 'tester' | 'panel' | 'clock' | 'shelf'
   underside?: boolean
 }) {
   const microphone = framing === 'microphone'
@@ -37,12 +37,13 @@ export function Preview({
   const tester = framing === 'tester'
   const panel = framing === 'panel'
   const clock = framing === 'clock'
+  const shelf = framing === 'shelf'
   return (
     <Canvas
       key={`${framing}-${underside ? 'underside' : 'top'}`}
       shadows
       camera={{
-        position: clock ? [420, 320, 430] : panel ? [0, 400, 240] : tester ? [65, 65, 90] : microphone ? [420, 300, 430] : clip ? [155, 115, 165] : keycap ? (underside ? [0, -45, 0.1] : [35, 28, 38]) : [340, 260, 420],
+        position: shelf ? [260, 180, 320] : clock ? [420, 320, 430] : panel ? [0, 400, 240] : tester ? [65, 65, 90] : microphone ? [420, 300, 430] : clip ? [155, 115, 165] : keycap ? (underside ? [0, -45, 0.1] : [35, 28, 38]) : [340, 260, 420],
         fov: 38,
         near: 0.1,
         far: 3000,
@@ -60,7 +61,7 @@ export function Preview({
       />
       {underside && <directionalLight position={[90, -140, 70]} intensity={3.2} />}
       <Suspense fallback={null}>
-        <group position={microphone || clip || keycap || tester || panel || clock ? [0, 0, 0] : [-95, 0, 0]}>
+        <group position={microphone || clip || keycap || tester || panel || clock || shelf ? [0, 0, 0] : [-95, 0, 0]}>
           {parts.map((part) => <Part key={part.id} part={part} />)}
         </group>
         {!underside && <ContactShadows position={[0, -0.5, 0]} opacity={0.45} scale={800} blur={2.5} far={400} />}
@@ -81,7 +82,7 @@ export function Preview({
       )}
       <OrbitControls
         makeDefault
-        target={clock ? [0, 150, 0] : panel ? [0, 0, 0] : tester ? [0, 5, 0] : microphone ? [0, 170, 0] : clip ? [0, 16, 0] : keycap ? (underside ? [0, 2.5, 0] : [0, 5, 0]) : [20, 45, 0]}
+        target={shelf ? [0, 40, 40] : clock ? [0, 150, 0] : panel ? [0, 0, 0] : tester ? [0, 5, 0] : microphone ? [0, 170, 0] : clip ? [0, 16, 0] : keycap ? (underside ? [0, 2.5, 0] : [0, 5, 0]) : [20, 45, 0]}
         minDistance={panel || tester ? 45 : keycap ? 18 : clip ? 90 : 160}
         maxDistance={keycap ? 180 : clip ? 500 : 1100}
       />

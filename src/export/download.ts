@@ -1,3 +1,4 @@
+import { createWallShelfAssembly, type WallShelfParameters } from '../wallShelf/model'
 import { createClockStandAssembly, type ClockStandParameters } from '../alarmClockStand/model'
 import { createTesterAssembly, type TesterParameters } from '../switchTester/model'
 import stlSerializer from '@jscad/stl-serializer'
@@ -43,6 +44,10 @@ export function downloadTester3mf(parameters: TesterParameters) {
 
 export function downloadClockStand3mf(parameters: ClockStandParameters) {
   download(serializeBambuAssembly3mf(createClockStandAssembly(parameters, true), 'alarm-clock-stand'), 'model/3mf', 'alarm-clock-stand.3mf')
+}
+
+export function downloadWallShelf3mf(parameters: WallShelfParameters) {
+  download(serializeBambuAssembly3mf(createWallShelfAssembly(parameters, true), 'wall-shelf'), 'model/3mf', 'wall-shelf.3mf')
 }
 
 export function downloadLeg(d: DerivedDimensions) {
