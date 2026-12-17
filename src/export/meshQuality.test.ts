@@ -27,7 +27,7 @@ function atOrigin(geometry: JscadGeometry): JscadGeometry {
 }
 
 const KEYCAP_ROWS: CherryRow[] = [1, 2, 3, 4]
-const WALL_SHELF_PARAMETERS = [ofudaWallShelfParameters, lpWallShelfParameters]
+const WALL_SHELF_PARAMETERS = [ofudaWallShelfParameters, lpWallShelfParameters, { ...lpWallShelfParameters, lipAngle: 0 }]
 
 const CLEAN: Omit<MeshDefects, 'triangles'> = { openEdges: 0, overSharedEdges: 0, degenerateTriangles: 0 }
 

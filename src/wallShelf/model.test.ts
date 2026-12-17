@@ -61,6 +61,12 @@ describe('wall shelf', () => {
     ]
     for (const p of cases) expect(errors(p).length).toBeGreaterThan(0)
   })
+  it('rejects legs that block access to the mounting holes', () => {
+    const blocked = { ...ofuda, shelfWidth: 160, tabSpacing: 140 }
+    expect(errors(blocked).some((m) => m.message.includes('取り付け穴の前'))).toBe(true)
+    expect(validateWallShelf(ofuda)).toEqual([])
+    expect(validateWallShelf(lp)).toEqual([])
+  })
   it('allows short tabs between legs when they do not overlap in x', () => {
     expect(errors(lp)).toEqual([]) // tabs 70..90, legs 106..114, tabHeight 12 > legDrop - w_z
   })

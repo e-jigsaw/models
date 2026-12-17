@@ -119,6 +119,11 @@ export function validateWallShelf(p: WallShelfParameters): ValidationMessage[] {
   if (legX[0] < tabX[1] && tabX[0] < legX[1] && p.tabHeight >= p.legDrop - d.legHeightAtWall) {
     messages.push({ level: 'error', message: 'タブが脚と重なる。タブを低くするか間隔をずらして設定' })
   }
+  const holeClear = Math.max(p.holeDiameter, 4)
+  const holeX: [number, number] = [p.tabSpacing / 2 - holeClear, p.tabSpacing / 2 + holeClear]
+  if (legX[0] < holeX[1] && holeX[0] < legX[1]) {
+    messages.push({ level: 'error', message: '脚が取り付け穴の前をふさぐ。脚の中心間隔かタブの中心間隔を変えるよう設定' })
+  }
   if (p.holeDiameter > p.tabWidth - 4) messages.push({ level: 'error', message: '穴径がタブの幅に対して大きすぎる。穴径を小さくするかタブを広く設定' })
   if (p.holeDiameter > p.tabHeight - 4) messages.push({ level: 'error', message: '穴径がタブの高さに対して大きすぎる。穴径を小さくするかタブを高く設定' })
   if (p.lipHeight > 0 && d.innerDepth < 8) messages.push({ level: 'error', message: '縁の内側の奥行きが狭すぎる。奥行きを大きくするか縁を薄く設定' })
@@ -129,7 +134,7 @@ export function validateWallShelf(p: WallShelfParameters): ValidationMessage[] {
     messages.push({ level: 'error', message: `印刷向きの外形${sx}×${sy}×${sz}mmがベッド${bedX}×${bedY}×${bedZ}mmに収まらない` })
   }
 
-  if (p.legDrop > p.legReach) messages.push({ level: 'warning', message: '脚が45°より寝ていて、印刷向きで張り出しになる' })
+  if (p.legDrop > p.legReach) messages.push({ level: 'warning', message: '印刷向きで脚が45°より寝て、張り出しになる' })
   if (p.lipHeight > 0 && p.lipAngle < 45) messages.push({ level: 'warning', message: '縁の開き角が45°未満で、印刷向きで張り出しになる' })
   return messages
 }
