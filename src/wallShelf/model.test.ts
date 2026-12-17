@@ -1,5 +1,9 @@
+import { booleans, measurements, primitives } from '@jscad/modeling'
 import { describe, expect, it } from 'vitest'
 import {
+  createWallShelf,
+  createWallShelfDisplay,
+  createWallShelfPrint,
   lpWallShelfParameters,
   ofudaWallShelfParameters,
   fitsWallShelfBed,
@@ -14,6 +18,11 @@ const ofuda = ofudaWallShelfParameters
 const lp = lpWallShelfParameters
 const errors = (p: WallShelfParameters) => validateWallShelf(p).filter((m) => m.level === 'error')
 const warnings = (p: WallShelfParameters) => validateWallShelf(p).filter((m) => m.level === 'warning')
+const { measureBoundingBox, measureVolume } = measurements
+
+// Volume of the intersection with a 0.1 mm probe cube: solid ~ 0.001, empty 0.
+const hit = (geometry: ReturnType<typeof createWallShelf>, x: number, y: number, z: number) =>
+  measureVolume(booleans.intersect(geometry, primitives.cuboid({ size: [0.1, 0.1, 0.1], center: [x, y, z] })))
 
 describe('wall shelf', () => {
   it('derives the ofuda dimensions', () => {
@@ -64,5 +73,58 @@ describe('wall shelf', () => {
     expect(fitsWallShelfBed([320, 100, 300])).toBe(true)
     expect(fitsWallShelfBed([320, 100, 330])).toBe(false)
     expect(fitsWallShelfBed([331, 10, 10])).toBe(false)
+  })
+
+})
+
+describe('wall shelf geometry', () => {
+  const o = createWallShelf(ofuda), l = createWallShelf(lp)
+  it('has the ofuda envelope with the wall face at y = 0', () => {
+    const [min, max] = measureBoundingBox(o)
+    expect([min[0], max[0]]).toEqual([expect.closeTo(-75), expect.closeTo(75)])
+    expect(min[1]).toBeCloseTo(0); expect(max[1]).toBeCloseTo(100)
+    expect(min[2]).toBeCloseTo(-72); expect(max[2]).toBeCloseTo(0)
+  })
+  it('places the legs by their outer edges', () => {
+    expect(hit(o, 70, 66.7, -5.2)).toBeCloseTo(0.001)   // just behind the front edge at the shelf
+    expect(hit(o, 70, 67.3, -5.2)).toBeCloseTo(0)
+    expect(hit(o, 70, 0.05, -71.5)).toBeCloseTo(0.001)  // cut face on the wall plane
+    expect(hit(o, 70, 30.67, -35.67)).toBeCloseTo(0.001) // leg axis midpoint
+    expect(hit(o, 0, 30.67, -35.67)).toBeCloseTo(0)
+  })
+  it('keeps the leg edges for a non-45° leg', () => {
+    const p = { ...ofuda, legReach: 80, legDrop: 50 }
+    const m = createWallShelf(p)
+    expect(measureBoundingBox(m)[0][2]).toBeCloseTo(-55)
+    expect(hit(m, 70, 79.4, -5.2)).toBeCloseTo(0.001)  // front edge at z = -5.2 is y = 79.68
+    expect(hit(m, 70, 80.0, -5.2)).toBeCloseTo(0)
+  })
+  it('drills a through hole in each tab', () => {
+    expect(hit(o, 60, 2, -11)).toBeCloseTo(0)
+    expect(hit(o, 60 + 3.5, 2, -11)).toBeCloseTo(0.001)
+    expect(hit(o, 60, 2, -16.5)).toBeCloseTo(0.001)
+  })
+  it('adds a 45° flared lip on the LP preset', () => {
+    const [min, max] = measureBoundingBox(l)
+    expect(max[1]).toBeCloseTo(32); expect(max[2]).toBeCloseTo(10); expect(min[2]).toBeCloseTo(-24); expect(min[1]).toBeCloseTo(0)
+    expect(hit(l, 0, 30, 9.5)).toBeCloseTo(0.001)
+    expect(hit(l, 0, 20.5, 9.5)).toBeCloseTo(0)
+    expect(hit(l, 0, 20.5, 0.3)).toBeCloseTo(0.001)
+  })
+  it('keeps a vertical lip inside the shelf depth at 0°', () => {
+    const m = createWallShelf({ ...lp, lipAngle: 0 })
+    expect(measureBoundingBox(m)[1][1]).toBeCloseTo(22)
+    expect(hit(m, 0, 20.5, 9.5)).toBeCloseTo(0.001)
+  })
+  it('prints wall-face down and displays floor-up', () => {
+    for (const p of [ofuda, lp]) {
+      const [min, max] = measureBoundingBox(createWallShelfPrint(p))
+      expect(min[2]).toBeCloseTo(0)
+      expect(max[2]).toBeCloseTo(wallShelfPrintSize(p)[2])
+      expect(measureBoundingBox(createWallShelfDisplay(p))[0][2]).toBeCloseTo(0)
+    }
+  })
+  it('throws on invalid parameters', () => {
+    expect(() => createWallShelf({ ...ofuda, shelfWidth: NaN })).toThrow()
   })
 })

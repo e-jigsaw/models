@@ -1,4 +1,7 @@
+import { geometries, primitives, transforms } from '@jscad/modeling'
 import type { ValidationMessage } from '../domain/validate'
+import { extrude3, subtract3, union3 } from '../geometry/csg'
+import type { AssemblyPart, JscadGeometry } from '../geometry/types'
 
 export type WallShelfParameters = {
   shelfWidth: number
@@ -129,4 +132,72 @@ export function validateWallShelf(p: WallShelfParameters): ValidationMessage[] {
   if (p.legDrop > p.legReach) messages.push({ level: 'warning', message: '脚が45°より寝ていて、印刷向きで張り出しになる' })
   if (p.lipHeight > 0 && p.lipAngle < 45) messages.push({ level: 'warning', message: '縁の開き角が45°未満で、印刷向きで張り出しになる' })
   return messages
+}
+
+type Vec2 = [number, number]
+
+// Extrudes a CCW (y, z) profile along x over [-width/2, width/2], then shifts it to x = centerX.
+function extrudeYZ(profile: Vec2[], width: number, centerX = 0): JscadGeometry {
+  const solid = extrude3(geometries.geom2.fromPoints(profile), width)
+  // (u, v, w) -> rotateX(π/2) -> (u, -w, v) -> rotateZ(π/2) -> (w, u, v)
+  return transforms.translate([centerX - width / 2, 0, 0], transforms.rotateZ(Math.PI / 2, transforms.rotateX(Math.PI / 2, solid)))
+}
+
+// Use orientation: wall face at y = 0, shelf toward +y, shelf top at z = 0.
+export function createWallShelf(p: WallShelfParameters): JscadGeometry {
+  if (validateWallShelf(p).some((m) => m.level === 'error')) throw new Error('Invalid wall shelf dimensions')
+  const d = wallShelfDimensions(p)
+  const T = p.shelfThickness
+  const D = p.shelfDepth
+  // Upper ends of the lip and legs reach down/up to mid-shelf so they fuse with the shelf.
+  const embedZ = -T / 2
+
+  const shelf = primitives.cuboid({ size: [p.shelfWidth, D, T], center: [0, D / 2, -T / 2] })
+
+  const lip: JscadGeometry[] = []
+  if (p.lipHeight > 0) {
+    const o = d.lipOverhang
+    const slide = (embedZ * o) / p.lipHeight // y shift of the edges at z = embedZ (≤ 0)
+    lip.push(extrudeYZ([
+      [D - p.lipThickness + slide, embedZ],
+      [D + slide, embedZ],
+      [D + o, p.lipHeight],
+      [D - p.lipThickness + o, p.lipHeight],
+    ], p.shelfWidth))
+  }
+
+  // Leg edges run from the wall (y = 0) up to the shelf underside (z = -T) with slope dy/dz = legReach / legDrop.
+  const legRise = ((embedZ + T) * p.legReach) / p.legDrop // y gained when extending from z = -T to z = embedZ
+  const legProfile: Vec2[] = [
+    [0, -T - p.legDrop],
+    [p.legReach + legRise, embedZ],
+    [p.legReach - d.legWidthAtShelf + legRise, embedZ],
+    [0, -T - p.legDrop + d.legHeightAtWall],
+  ]
+  const legs = [-1, 1].map((s) => extrudeYZ(legProfile, p.legSize, (s * p.legSpacing) / 2))
+
+  const tabs = [-1, 1].map((s) => primitives.cuboid({
+    size: [p.tabWidth, p.tabThickness, T + p.tabHeight],
+    center: [(s * p.tabSpacing) / 2, p.tabThickness / 2, -(T + p.tabHeight) / 2],
+  }))
+  const holes = [-1, 1].map((s) => transforms.translate(
+    [(s * p.tabSpacing) / 2, p.tabThickness / 2, -T - p.tabHeight / 2],
+    transforms.rotateX(Math.PI / 2, primitives.cylinder({ radius: p.holeDiameter / 2, height: p.tabThickness + 2, segments: 32 })),
+  ))
+
+  return subtract3(union3(shelf, ...lip, ...legs, ...tabs), ...holes)
+}
+
+// Print orientation: the wall face lies on the bed (y -> z), x stays centered.
+export function createWallShelfPrint(p: WallShelfParameters): JscadGeometry {
+  return transforms.rotateX(Math.PI / 2, createWallShelf(p))
+}
+
+// Preview orientation: use orientation lifted so the lowest point sits at z = 0.
+export function createWallShelfDisplay(p: WallShelfParameters): JscadGeometry {
+  return transforms.translate([0, 0, wallShelfDimensions(p).belowShelf], createWallShelf(p))
+}
+
+export function createWallShelfAssembly(p: WallShelfParameters, print = false): AssemblyPart[] {
+  return [{ id: 'wall-shelf', color: '#c9b79c', geometry: print ? createWallShelfPrint(p) : createWallShelfDisplay(p) }]
 }
