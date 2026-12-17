@@ -76,6 +76,10 @@
 - 縁の内側の面は、この向きで水平から開き角だけ下向きに張り出す。既定の 45° で張り出しが緩い。
 - 参考: ofuda-stand2.3mf の Bambu Studio 設定は support_type が tree(auto)、support_threshold_angle が 30、プリンタが Bambu Lab A2L。この設定なら既定値で自動サポートは付かない計算 (スライサーでは未確認)。
 
+## 設定ファイル
+
+全パラメータを `wall-shelf-settings.json` (schemaVersion 1) に書き出し・読み込みできる。読み込み時は全項目が有限の数値であることを確認し、知らないキーは無視する。
+
 ## 元の ofuda-stand との差
 
 元の ofuda-stand (STL から読み取り) には次の問題があり、本モデルでは直している。

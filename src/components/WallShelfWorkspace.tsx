@@ -4,8 +4,10 @@ import {
   createWallShelfAssembly, createWallShelfPrint, validateWallShelf, wallShelfDimensions, WALL_SHELF_PRESETS, WALL_SHELF_RANGES,
   ofudaWallShelfParameters, type WallShelfParameters,
 } from '../wallShelf/model'
+import { parseWallShelfSettings, serializeWallShelfSettings } from '../wallShelf/preset'
 import { NumberControl } from './Controls'
 import { Preview } from './Preview'
+import { SettingsPanel } from './SettingsPanel'
 
 const GROUPS: Array<{ title: string; keys: Array<keyof WallShelfParameters> }> = [
   { title: '天板', keys: ['shelfWidth', 'shelfDepth', 'shelfThickness'] },
@@ -22,6 +24,7 @@ export function WallShelfWorkspace() {
   const messages = validateWallShelf(parameters)
   const errors = messages.filter((m) => m.level === 'error')
   const warnings = messages.filter((m) => m.level === 'warning')
+  const checkMessages = errors.length > 0 ? errors : warnings
   const valid = errors.length === 0
   const parts = useMemo(() => valid ? createWallShelfAssembly(parameters, print) : [], [parameters, print, valid])
   const dims = valid ? wallShelfDimensions(parameters) : undefined
@@ -42,7 +45,16 @@ export function WallShelfWorkspace() {
         })}
       </div>)}
       <p>天板 + 斜め脚 × 2 + 壁掛けタブ × 2。前の縁の高さ 0 で縁なし。</p>
-    </section></div></aside>
+    </section></div>
+      <SettingsPanel
+        parameters={parameters}
+        filename="wall-shelf-settings.json"
+        note="天板・前の縁・脚・タブの寸法をまとめて保存"
+        serialize={serializeWallShelfSettings}
+        parse={parseWallShelfSettings}
+        onImport={setParameters}
+      />
+    </aside>
     <section className="stage">
       <div className="preview-card">
         <Preview parts={parts} framing="shelf" />
@@ -56,11 +68,9 @@ export function WallShelfWorkspace() {
         <div className="readout"><span>脚の角度</span><strong>{dims ? Number(dims.legAngleDeg.toFixed(1)) : '—'}<small> °</small></strong></div>
       </div>
       <div className="bottom-row">
-        <div className="validation-card"><h2>製造チェック</h2>{errors.length > 0
-          ? errors.map((e) => <p key={e.message}>{e.message}</p>)
-          : warnings.length > 0
-            ? warnings.map((w) => <p key={w.message}>{w.message}</p>)
-            : <p>形状パラメータに問題なし。スライサー確認と実物の LP での確認は未実施。</p>}</div>
+        <div className="validation-card"><h2>製造チェック</h2>{checkMessages.length > 0
+          ? checkMessages.map((m) => <p key={m.message}>{m.message}</p>)
+          : <p>形状パラメータに問題なし。スライサー確認と実物の LP での確認は未実施。</p>}</div>
         <div className="export-card"><h2>モデル出力</h2><div className="export-actions">
           <button disabled={!valid} onClick={() => downloadStl(createWallShelfPrint(parameters), 'wall-shelf.stl')}>STL</button>
           <button className="primary" disabled={!valid} onClick={() => downloadWallShelf3mf(parameters)}>3MF</button>
