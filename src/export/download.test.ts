@@ -7,6 +7,7 @@ import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'
 import { createAssembly, createBeam, createLeg, retentionHoleYPositions, retentionPinDimensions } from '../geometry/model'
 import { createClockStandAssembly, defaultClockStandParameters } from '../alarmClockStand/model'
+import { createWallShelfAssembly, lpWallShelfParameters } from '../wallShelf/model'
 import { createKeycap3mfAssembly } from '../keycap/model'
 import { defaultKeycapParameters } from '../keycap/parameters'
 import { createRetentionPinPrint, serializeBambuAssembly3mf, serializeStandAssembly3mf } from './download'
@@ -56,6 +57,13 @@ describe('model serialization', () => {
     expect(model).toContain('alarm-clock-stand')
     expect(model.match(/<item /g) ?? []).toHaveLength(1)
     expect(model).toContain('<m:color color="#C9B79CFF"/>')
+  })
+
+  it('serializes the wall shelf as one Bambu object', () => {
+    const [data] = serializeBambuAssembly3mf(createWallShelfAssembly(lpWallShelfParameters, true), 'wall-shelf')
+    const model = strFromU8(unzipSync(new Uint8Array(data as ArrayBuffer))['3D/3dmodel.model'])
+    expect(model).toContain('wall-shelf')
+    expect(model.match(/<item /g) ?? []).toHaveLength(1)
   })
 
   it('creates different beam profiles from the selected grid chambers', () => {

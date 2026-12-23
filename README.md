@@ -10,6 +10,7 @@
 - [Cherry Keycap](docs/specs/cherry-keycap.md)
 - [Eurorack Blank Panel](docs/specs/eurorack-blank-panel.md)
 - [Alarm Clock Stand](docs/specs/alarm-clock-stand.md)
+- [Wall Shelf](docs/specs/wall-shelf.md)
 
 開発:
 
