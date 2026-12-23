@@ -29,9 +29,9 @@ describe('dryer mount', () => {
     expect(d.bottom).toBeCloseTo(-77.942, 2)
     expect(d.totalHeight).toBeCloseTo(195.942, 2)
     expect(d.hookReach).toBeCloseTo(75.527, 2)
-    expect(d.entryDiameter).toBe(14)
-    expect(d.entryZ).toEqual([65, 94])
-    expect(d.pinZ).toEqual([77, 106])
+    expect(d.entryDiameter).toBe(12)
+    expect(d.entryZ).toEqual([68, 97])
+    expect(d.pinZ).toEqual([78, 107])
     expect(d.lift).toBeCloseTo(14.716, 2)
     expect(d.dryerReach).toBe(82)
   })
@@ -40,8 +40,8 @@ describe('dryer mount', () => {
   })
   it('accepts the defaults', () => expect(validateDryerMount(d0)).toEqual([]))
   it('scales the keyhole with the pin head', () => {
-    const d = dryerMountDimensions({ ...d0, pinHeadDiameter: 10 })
-    expect([d.entryDiameter, d.drop]).toEqual([12, 10])
+    const d = dryerMountDimensions({ ...d0, pinHeadDiameter: 12 })
+    expect([d.entryDiameter, d.drop]).toEqual([14, 12])
   })
   it.each([
     ['NaN', { headDiameter: NaN }, 'ヘッドの直径'],
@@ -50,10 +50,10 @@ describe('dryer mount', () => {
     ['block past the head end', { blockGap: 54 }, 'ヘッドの端'],
     ['off-centre handle', { handleOffset: 5 }, 'ヘッドの端'],
     ['negative offset too', { handleOffset: -5 }, 'ヘッドの端'],
-    ['pin in the path of the head', { backRise: 100 }, '通り道'],
-    ['keyholes overlap', { pinSpacing: 27 }, '画鋲の縦の間隔'],
-    ['thin walls beside the entry hole', { blockWidth: 19 }, 'ブロックの幅'],
-    ['slot lets the head through', { slotWidth: 10 }, '溝の幅'],
+    ['pin in the path of the head', { backRise: 98 }, '通り道'],
+    ['keyholes overlap', { pinSpacing: 23 }, '画鋲の縦の間隔'],
+    ['thin walls beside the entry hole', { blockWidth: 17 }, 'ブロックの幅'],
+    ['slot lets the head through', { slotWidth: 8 }, '溝の幅'],
   ])('rejects %s', (_name, patch, text) => {
     expect(errors({ ...d0, ...patch }).some((m) => m.message.includes(text))).toBe(true)
   })
@@ -78,11 +78,11 @@ describe('dryer mount geometry', () => {
     expect(solid(b, 0, 75.9, -27.6)).toBe(false)
   })
   it('cuts each keyhole as a plain hole and slot, the same through the whole back', () => {
-    for (const seat of [77, 106]) {
+    for (const seat of [78, 107]) {
       for (const y of [0.2, 1.5, 2.8]) {
-        expect(solid(b, 6, y, seat - 12)).toBe(false) // entry hole
+        expect(solid(b, 5, y, seat - 10)).toBe(false) // entry hole
         expect(solid(b, 0, y, seat)).toBe(false) // slot
-        expect(solid(b, 5, y, seat)).toBe(true) // back that holds the knob
+        expect(solid(b, 4, y, seat)).toBe(true) // back that holds the knob
       }
     }
   })
@@ -118,14 +118,14 @@ describe('dryer mount geometry', () => {
       expect(min[2]).toBeCloseTo(0)
       return [max[0] - min[0], max[1] - min[1], max[2]]
     }
-    expect(size(d0)).toEqual([expect.closeTo(88), expect.closeTo(40), expect.closeTo(3)])
+    expect(size(d0)).toEqual([expect.closeTo(88), expect.closeTo(36), expect.closeTo(3)])
     expect(size({ ...d0, pinHeadDiameter: 8 })[0]).toBeCloseTo(44)
   })
   it('cuts one keyhole per slot width, entry hole down, with the width engraved below', () => {
     const coupon = createPinCoupon(d0)
     ;[4.5, 5, 5.5, 6].forEach((width, i) => {
       const x = -33 + i * 22
-      expect(solid(coupon, x + 6, 16, 1.5)).toBe(false) // entry hole, 16 mm from the lower edge
+      expect(solid(coupon, x + 5, 15, 1.5)).toBe(false) // entry hole, 15 mm from the lower edge
       expect(solid(coupon, x + width / 2 - 0.2, 24, 1.5)).toBe(false) // inside the slot
       expect(solid(coupon, x + width / 2 + 0.2, 24, 1.5)).toBe(true) // plate beside the slot
       const below = (z: number) => measureVolume(intersect3(coupon, primitives.cuboid({ size: [20, 8, 0.2], center: [x, 4.5, z] })))

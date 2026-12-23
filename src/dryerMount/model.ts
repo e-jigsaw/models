@@ -22,7 +22,7 @@ export type DryerMountParameters = {
 export const defaultDryerMountParameters: DryerMountParameters = {
   headDiameter: 78, headLength: 97, handleDiameter: 40, handleOffset: 0,
   clearance: 1, blockWidth: 22, blockGap: 50, backRise: 118, backThickness: 3,
-  pinHeadDiameter: 12, slotWidth: 5, pinSpacing: 29,
+  pinHeadDiameter: 10, slotWidth: 5, pinSpacing: 29,
 }
 
 // Radial thickness of the cradle lip. Thicker than the back, which has to fit the neck of the pin.
@@ -203,7 +203,7 @@ export function createDryerReference(p: DryerMountParameters): JscadGeometry {
 function createPin(p: DryerMountParameters, x: number, z: number): JscadGeometry {
   const section = (diameter: number, y0: number, y1: number) =>
     translate([x, (y0 + y1) / 2, z], rotateX(Math.PI / 2, cylinder({ radius: diameter / 2, height: y1 - y0, segments: 32 })))
-  return union3(section(10, -2, 0), section(4, 0, 5), section(p.pinHeadDiameter, 5, 11))
+  return union3(section(12, -2, 0), section(4, 0, 5), section(p.pinHeadDiameter, 5, 11))
 }
 
 export function createDryerMountAssembly(p: DryerMountParameters, print = false): AssemblyPart[] {
