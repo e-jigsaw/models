@@ -84,6 +84,7 @@ describe('model serialization', () => {
     const model = strFromU8(unzipSync(new Uint8Array(data as ArrayBuffer))['3D/3dmodel.model'])
     expect(model.match(/<item /g) ?? []).toHaveLength(2)
     expect(model).toContain('name="dryer-mount-left"')
+    expect(model).toContain('name="dryer-mount-right"')
     expect(model).not.toContain('name="dryer"')
     expect(model).not.toContain('name="pin-1"')
   })

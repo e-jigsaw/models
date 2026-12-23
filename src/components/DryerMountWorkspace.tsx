@@ -61,7 +61,7 @@ export function DryerMountWorkspace() {
         <div className="readout"><span>ブロック</span><strong>{dims ? `${shown(parameters.blockWidth)} × ${shown(dims.totalHeight)}` : '—'}<small> mm</small></strong></div>
         <div className="readout"><span>壁からの出っ張り</span><strong>{shown(dims?.dryerReach)}<small> mm</small></strong></div>
         <div className="readout"><span>取り付け間隔 (中心)</span><strong>{shown(dims && parameters.blockGap + parameters.blockWidth)}<small> mm</small></strong></div>
-        <div className="readout"><span>持ち上げ量</span><strong>{shown(dims?.lift)}<small> mm</small></strong></div>
+        <div className="readout"><span>ヘッドを外す持ち上げ量</span><strong>{shown(dims?.lift)}<small> mm</small></strong></div>
       </div>
       <div className="bottom-row">
         <div className="validation-card"><h2>製造チェック</h2>{!valid ? errors.map((e) => <p key={e.message}>{e.message}</p>) : generated.error !== null ? <p>{generated.error}</p> : <p>形状パラメータに問題なし。画鋲との嵌合・耐荷重・スライサーは未確認。</p>}</div>
@@ -69,7 +69,7 @@ export function DryerMountWorkspace() {
           <button disabled={!exportable} onClick={() => downloadStl(createDryerMountBlockPrint(parameters), 'dryer-mount-block.stl')}>ブロック STL</button>
           <button className="primary" disabled={!exportable} onClick={() => downloadDryerMount3mf(parameters)}>2個 3MF</button>
           <button disabled={!exportable || !couponAvailable} onClick={() => downloadStl(createPinCoupon(parameters), 'dryer-mount-pin-coupon.stl')}>試し刷り STL</button>
-        </div><p>先に試し刷りで溝の幅を選ぶ。STLは1個なので2個印刷する。</p></div>
+        </div><p>先に試し刷りで溝の幅を選ぶ。STLは1個なので2個印刷する。</p>{valid && !couponAvailable && <p>画鋲の頭が8mm未満だと、試し刷りに使える溝の幅がない。</p>}</div>
       </div>
     </section>
   </div>
