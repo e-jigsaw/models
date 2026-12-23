@@ -8,9 +8,10 @@ import { defaultParameters } from '../domain/parameters'
 import { createAssembly, createBeam, createLeg, retentionHoleYPositions, retentionPinDimensions } from '../geometry/model'
 import { createClockStandAssembly, defaultClockStandParameters } from '../alarmClockStand/model'
 import { createWallShelfAssembly, lpWallShelfParameters } from '../wallShelf/model'
+import { defaultDryerMountParameters } from '../dryerMount/model'
 import { createKeycap3mfAssembly } from '../keycap/model'
 import { defaultKeycapParameters } from '../keycap/parameters'
-import { createRetentionPinPrint, serializeBambuAssembly3mf, serializeStandAssembly3mf } from './download'
+import { createRetentionPinPrint, serializeBambuAssembly3mf, serializeDryerMount3mf, serializeStandAssembly3mf } from './download'
 
 describe('model serialization', () => {
   const dimensions = deriveDimensions(defaultParameters)
@@ -76,6 +77,15 @@ describe('model serialization', () => {
     expect(frontSize).toBeGreaterThan(1_000)
     expect(rearSize).toBeGreaterThan(1_000)
     expect(measurements.measureVolume(frontBeam)).not.toBe(measurements.measureVolume(rearBeam))
+  })
+
+  it('serializes the dryer mount as two separate blocks without references', () => {
+    const [data] = serializeDryerMount3mf(defaultDryerMountParameters)
+    const model = strFromU8(unzipSync(new Uint8Array(data as ArrayBuffer))['3D/3dmodel.model'])
+    expect(model.match(/<item /g) ?? []).toHaveLength(2)
+    expect(model).toContain('name="dryer-mount-left"')
+    expect(model).not.toContain('name="dryer"')
+    expect(model).not.toContain('name="pin-1"')
   })
 
   it('places retention holes on both sides of each leg', () => {
