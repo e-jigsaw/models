@@ -69,7 +69,7 @@ export function DryerMountWorkspace() {
           <button disabled={!exportable} onClick={() => downloadStl(createDryerMountBlockPrint(parameters), 'dryer-mount-block.stl')}>ブロック STL</button>
           <button className="primary" disabled={!exportable} onClick={() => downloadDryerMount3mf(parameters)}>2個 3MF</button>
           <button disabled={!exportable || !couponAvailable} onClick={() => downloadStl(createPinCoupon(parameters), 'dryer-mount-pin-coupon.stl')}>試し刷り STL</button>
-        </div><p>先に試し刷りで溝の幅を選ぶ。STLは1個なので2個印刷する。</p>{valid && !couponAvailable && <p>画鋲の頭が8mm未満だと、試し刷りに使える溝の幅がない。</p>}</div>
+        </div><p>先に試し刷りで溝の幅を選ぶ。STLは1個なので2個印刷する。</p>{valid && !couponAvailable && <p>画鋲の頭が7.5mm未満だと、試し刷りに使える溝の幅がない。</p>}</div>
       </div>
     </section>
   </div>

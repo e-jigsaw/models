@@ -119,11 +119,11 @@ describe('dryer mount geometry', () => {
       return [max[0] - min[0], max[1] - min[1], max[2]]
     }
     expect(size(d0)).toEqual([expect.closeTo(88), expect.closeTo(40), expect.closeTo(3)])
-    expect(size({ ...d0, pinHeadDiameter: 10 })[0]).toBeCloseTo(66)
+    expect(size({ ...d0, pinHeadDiameter: 8 })[0]).toBeCloseTo(44)
   })
   it('cuts one keyhole per slot width, entry hole down, with the width engraved below', () => {
     const coupon = createPinCoupon(d0)
-    ;[5, 6, 7, 8].forEach((width, i) => {
+    ;[4.5, 5, 5.5, 6].forEach((width, i) => {
       const x = -33 + i * 22
       expect(solid(coupon, x + 6, 16, 1.5)).toBe(false) // entry hole, 16 mm from the lower edge
       expect(solid(coupon, x + width / 2 - 0.2, 24, 1.5)).toBe(false) // inside the slot
@@ -132,9 +132,9 @@ describe('dryer mount geometry', () => {
       expect(below(2.7)).toBeLessThan(31) // engraved: less than the full 20 × 8 × 0.2
       expect(below(2.2)).toBeCloseTo(32) // 0.6 mm deep, no deeper
     })
-    // The diagonal of the "7" (cell centred on x = 11) leans right going up; mirrored or reordered digits do not.
-    expect(solid(coupon, 11.714, 5.75, 2.7)).toBe(false) // on the stroke
-    expect(solid(coupon, 10.286, 5.75, 2.7)).toBe(true) // its mirror position in the same cell
+    // The bowl of the "5" (cell centred on x = -11) opens left; mirrored or reordered labels do not match.
+    expect(solid(coupon, -9, 5.5, 2.7)).toBe(false) // on the stroke
+    expect(solid(coupon, -13, 5.5, 2.7)).toBe(true) // its mirror position in the same cell
   })
   it('throws on invalid parameters', () => {
     expect(() => createDryerMountBlock({ ...d0, headDiameter: NaN })).toThrow('Invalid dryer mount dimensions')
