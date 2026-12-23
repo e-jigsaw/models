@@ -25,18 +25,18 @@ describe('dryer mount', () => {
   it('derives the default dimensions', () => {
     const d = dryerMountDimensions(d0)
     expect([d.innerRadius, d.outerRadius]).toEqual([40, 46])
-    expect(d.bottom).toBeCloseTo(-79.674, 2)
-    expect(d.totalHeight).toBeCloseTo(197.674, 2)
-    expect(d.hookReach).toBeCloseTo(78.527, 2)
+    expect(d.centerY).toBe(43)
+    expect(d.bottom).toBeCloseTo(-77.942, 2)
+    expect(d.totalHeight).toBeCloseTo(195.942, 2)
+    expect(d.hookReach).toBeCloseTo(75.527, 2)
     expect(d.entryDiameter).toBe(14)
     expect(d.entryZ).toEqual([65, 94])
     expect(d.pinZ).toEqual([77, 106])
     expect(d.lift).toBeCloseTo(14.716, 2)
-    expect(d.frontRecess).toBe(1)
-    expect(d.dryerReach).toBe(85)
+    expect(d.dryerReach).toBe(82)
   })
   it('prints two blocks side by side, 10 mm apart', () => {
-    expect(dryerMountPrintSize(d0)).toEqual([54, expect.closeTo(197.674, 2), expect.closeTo(78.527, 2)])
+    expect(dryerMountPrintSize(d0)).toEqual([54, expect.closeTo(195.942, 2), expect.closeTo(75.527, 2)])
   })
   it('accepts the defaults', () => expect(validateDryerMount(d0)).toEqual([]))
   it('scales the keyhole with the pin head', () => {
@@ -45,7 +45,7 @@ describe('dryer mount', () => {
   })
   it.each([
     ['NaN', { headDiameter: NaN }, 'ヘッドの直径'],
-    ['out of range', { backThickness: 4 }, '背の厚さ'],
+    ['out of range', { backThickness: 1 }, '背の厚さ'],
     ['handle hits the blocks', { handleDiameter: 49 }, 'ハンドル'],
     ['block past the head end', { blockGap: 54 }, 'ヘッドの端'],
     ['off-centre handle', { handleOffset: 5 }, 'ヘッドの端'],
@@ -54,7 +54,6 @@ describe('dryer mount', () => {
     ['keyholes overlap', { pinSpacing: 27 }, '画鋲の縦の間隔'],
     ['thin walls beside the entry hole', { blockWidth: 19 }, 'ブロックの幅'],
     ['slot lets the head through', { slotWidth: 10 }, '溝の幅'],
-    ['web does not fit in the back', { recessDepth: 5 }, '背の厚さ'],
   ])('rejects %s', (_name, patch, text) => {
     expect(errors({ ...d0, ...patch }).some((m) => m.message.includes(text))).toBe(true)
   })
@@ -69,29 +68,30 @@ describe('dryer mount geometry', () => {
 
   it('has the block envelope', () => {
     const [min, max] = measureBoundingBox(b)
-    expect(min).toEqual([expect.closeTo(-11), expect.closeTo(0), expect.closeTo(-79.674, 1)])
-    expect(max).toEqual([expect.closeTo(11), expect.closeTo(78.527, 1), expect.closeTo(118)])
+    expect(min).toEqual([expect.closeTo(-11), expect.closeTo(0), expect.closeTo(-77.942, 1)])
+    expect(max).toEqual([expect.closeTo(11), expect.closeTo(75.527, 1), expect.closeTo(118)])
   })
   it('cradles the head and stops at 45°', () => {
-    expect(solid(b, 0, 46, -43)).toBe(true)
-    expect(solid(b, 0, 46, -39)).toBe(false)
-    expect(solid(b, 0, 75.7, -31.2)).toBe(true)
-    expect(solid(b, 0, 78.9, -27.6)).toBe(false)
+    expect(solid(b, 0, 43, -43)).toBe(true)
+    expect(solid(b, 0, 43, -39)).toBe(false)
+    expect(solid(b, 0, 72.7, -31.2)).toBe(true)
+    expect(solid(b, 0, 75.9, -27.6)).toBe(false)
   })
-  it('cuts both keyholes with a web 3-5 mm from the wall', () => {
+  it('cuts each keyhole as a plain hole and slot, the same through the whole back', () => {
     for (const seat of [77, 106]) {
-      expect(solid(b, 6, 4, seat - 12)).toBe(false) // entry hole
-      expect(solid(b, 0, 4, seat)).toBe(false) // slot
-      expect(solid(b, 5, 4, seat)).toBe(true) // web behind the knob
-      expect(solid(b, 5, 1.5, seat)).toBe(false) // collar recess
-      expect(solid(b, 5, 5.5, seat)).toBe(false) // knob recess
-      expect(solid(b, 9, 4, seat)).toBe(true) // side wall
+      for (const y of [0.2, 1.5, 2.8]) {
+        expect(solid(b, 6, y, seat - 12)).toBe(false) // entry hole
+        expect(solid(b, 0, y, seat)).toBe(false) // slot
+        expect(solid(b, 5, y, seat)).toBe(true) // back that holds the knob
+      }
     }
   })
-  it('keeps the web in place when the back gets thicker', () => {
-    const t = createDryerMountBlock({ ...d0, backThickness: 8 })
-    expect(solid(t, 5, 4, 77)).toBe(true)
-    expect(solid(t, 5, 7, 77)).toBe(false)
+  it('seats the pins without touching the blocks', () => {
+    const parts = createDryerMountAssembly(d0)
+    const blocks = parts.filter((x) => x.printable !== false)
+    for (const pin of parts.filter((x) => x.id.startsWith('pin-'))) {
+      for (const block of blocks) expect(measureVolume(intersect3(pin.geometry, block.geometry))).toBeCloseTo(0)
+    }
   })
   it.each([78, 74, 84])('holds a %s mm head without interference', (headDiameter) => {
     const p = { ...d0, headDiameter, backRise: 125 }
@@ -118,23 +118,23 @@ describe('dryer mount geometry', () => {
       expect(min[2]).toBeCloseTo(0)
       return [max[0] - min[0], max[1] - min[1], max[2]]
     }
-    expect(size(d0)).toEqual([expect.closeTo(88), expect.closeTo(40), expect.closeTo(6)])
+    expect(size(d0)).toEqual([expect.closeTo(88), expect.closeTo(40), expect.closeTo(3)])
     expect(size({ ...d0, pinHeadDiameter: 10 })[0]).toBeCloseTo(66)
   })
   it('cuts one keyhole per slot width, entry hole down, with the width engraved below', () => {
     const coupon = createPinCoupon(d0)
     ;[5, 6, 7, 8].forEach((width, i) => {
       const x = -33 + i * 22
-      expect(solid(coupon, x + 6, 16, 4)).toBe(false) // entry hole, 16 mm from the lower edge
-      expect(solid(coupon, x + width / 2 - 0.2, 24, 4)).toBe(false) // inside the slot
-      expect(solid(coupon, x + width / 2 + 0.2, 24, 4)).toBe(true) // web beside the slot
+      expect(solid(coupon, x + 6, 16, 1.5)).toBe(false) // entry hole, 16 mm from the lower edge
+      expect(solid(coupon, x + width / 2 - 0.2, 24, 1.5)).toBe(false) // inside the slot
+      expect(solid(coupon, x + width / 2 + 0.2, 24, 1.5)).toBe(true) // plate beside the slot
       const below = (z: number) => measureVolume(intersect3(coupon, primitives.cuboid({ size: [20, 8, 0.2], center: [x, 4.5, z] })))
-      expect(below(5.7)).toBeLessThan(31) // engraved: less than the full 20 × 8 × 0.2
-      expect(below(5.2)).toBeCloseTo(32) // 0.6 mm deep, no deeper
+      expect(below(2.7)).toBeLessThan(31) // engraved: less than the full 20 × 8 × 0.2
+      expect(below(2.2)).toBeCloseTo(32) // 0.6 mm deep, no deeper
     })
     // The diagonal of the "7" (cell centred on x = 11) leans right going up; mirrored or reordered digits do not.
-    expect(solid(coupon, 11.714, 5.75, 5.7)).toBe(false) // on the stroke
-    expect(solid(coupon, 10.286, 5.75, 5.7)).toBe(true) // its mirror position in the same cell
+    expect(solid(coupon, 11.714, 5.75, 2.7)).toBe(false) // on the stroke
+    expect(solid(coupon, 10.286, 5.75, 2.7)).toBe(true) // its mirror position in the same cell
   })
   it('throws on invalid parameters', () => {
     expect(() => createDryerMountBlock({ ...d0, headDiameter: NaN })).toThrow('Invalid dryer mount dimensions')

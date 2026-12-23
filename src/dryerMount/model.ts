@@ -16,16 +16,17 @@ export type DryerMountParameters = {
   backThickness: number
   pinHeadDiameter: number
   slotWidth: number
-  recessDepth: number
-  webThickness: number
   pinSpacing: number
 }
 
 export const defaultDryerMountParameters: DryerMountParameters = {
   headDiameter: 78, headLength: 97, handleDiameter: 40, handleOffset: 0,
-  clearance: 1, blockWidth: 22, blockGap: 50, backRise: 118, backThickness: 6,
-  pinHeadDiameter: 12, slotWidth: 7, recessDepth: 3, webThickness: 2, pinSpacing: 29,
+  clearance: 1, blockWidth: 22, blockGap: 50, backRise: 118, backThickness: 3,
+  pinHeadDiameter: 12, slotWidth: 7, pinSpacing: 29,
 }
+
+// Radial thickness of the cradle lip. Thicker than the back, which has to fit the neck of the pin.
+const HOOK_THICKNESS = 6
 
 export const DRYER_MOUNT_BED = { bedX: 330, bedY: 320, bedZ: 325 }
 
@@ -45,20 +46,20 @@ export const DRYER_MOUNT_RANGES: ReadonlyArray<{
   { key: 'blockWidth', min: 16, max: 40, label: 'ブロックの幅', step: 1, unit: 'mm' },
   { key: 'blockGap', min: 24, max: 100, label: 'ブロックの間隔', step: 1, unit: 'mm' },
   { key: 'backRise', min: 80, max: 200, label: '背の高さ (ヘッド中心から上)', step: 1, unit: 'mm' },
-  { key: 'backThickness', min: 5, max: 12, label: '背の厚さ', step: 0.5, unit: 'mm' },
+  { key: 'backThickness', min: 2, max: 6, label: '背の厚さ', step: 0.5, unit: 'mm' },
   { key: 'pinHeadDiameter', min: 6, max: 16, label: '画鋲の頭の直径', step: 0.5, unit: 'mm' },
   { key: 'slotWidth', min: 3, max: 12, label: '溝の幅', step: 0.5, unit: 'mm' },
-  { key: 'recessDepth', min: 1, max: 6, label: '裏の掘り込み', step: 0.5, unit: 'mm' },
-  { key: 'webThickness', min: 1.5, max: 5, label: '溝の板の厚さ', step: 0.5, unit: 'mm' },
   { key: 'pinSpacing', min: 20, max: 60, label: '画鋲の縦の間隔', step: 1, unit: 'mm' },
 ]
 
 // Use orientation: wall face at y = 0, hook toward +y, head cradle centre at z = 0.
 export function dryerMountDimensions(p: DryerMountParameters) {
   const innerRadius = p.headDiameter / 2 + p.clearance
-  const outerRadius = innerRadius + p.backThickness
+  const outerRadius = innerRadius + HOOK_THICKNESS
+  // Distance from the wall to the cradle centre: the inner circle touches the front of the back.
+  const centerY = p.backThickness + innerRadius
   // Where the brace, tangent to the outer circle 30° from straight down toward the front (+y), meets the wall.
-  const bottom = -Math.sqrt(3) * outerRadius
+  const bottom = -(2 * outerRadius + centerY) / Math.sqrt(3)
   const entryDiameter = p.pinHeadDiameter + 2
   const drop = p.pinHeadDiameter
   const upperEntryZ = p.backRise - 5 - entryDiameter / 2 - drop
@@ -67,16 +68,16 @@ export function dryerMountDimensions(p: DryerMountParameters) {
   return {
     innerRadius,
     outerRadius,
+    centerY,
     bottom,
     totalHeight: p.backRise - bottom,
-    hookReach: outerRadius * (1 + Math.cos(Math.PI / 4)),
+    hookReach: centerY + outerRadius * Math.cos(Math.PI / 4),
     entryDiameter,
     drop,
     entryZ,
     pinZ,
     lift: innerRadius * (1 - Math.cos(Math.PI / 4)) + 3,
-    frontRecess: p.backThickness - p.recessDepth - p.webThickness,
-    dryerReach: outerRadius + p.headDiameter / 2,
+    dryerReach: centerY + p.headDiameter / 2,
   }
 }
 
@@ -106,7 +107,6 @@ export function validateDryerMount(p: DryerMountParameters): ValidationMessage[]
   if (p.pinSpacing < d.entryDiameter + d.drop + 2) error('フック穴同士が重なる。画鋲の縦の間隔を大きく設定')
   if (d.entryDiameter > p.blockWidth - 6) error('フック穴の両脇が薄すぎる。ブロックの幅を大きく設定')
   if (p.slotWidth > p.pinHeadDiameter - 3) error('画鋲の頭が溝から抜ける。溝の幅を小さく設定')
-  if (d.frontRecess < 0) error('裏の掘り込みと溝の板が収まらない。背の厚さを大きく設定')
 
   const [sx, sy, sz] = dryerMountPrintSize(p)
   const { bedX, bedY, bedZ } = DRYER_MOUNT_BED
@@ -146,32 +146,28 @@ function stadium(width: number, z0: number, z1: number, y0: number, y1: number):
   return translate([0, y1, 0], rotateX(Math.PI / 2, extrude3(profile, y1 - y0)))
 }
 
-// Cutters for one keyhole at x = 0 in use orientation, running 1 mm past both faces of the back.
+// One keyhole at x = 0 in use orientation: a round entry hole and a slot above it, both straight through the back.
+// The cutters run 1 mm past both faces.
 function keyholeCutters(p: DryerMountParameters, slotWidth: number, entryZ: number): JscadGeometry[] {
   const d = dryerMountDimensions(p)
-  const pinZ = entryZ + d.drop
   const [back, front] = [-1, p.backThickness + 1]
-  const cutters = [
+  return [
     stadium(d.entryDiameter, entryZ, entryZ, back, front),
-    stadium(slotWidth, entryZ, pinZ, back, front),
-    stadium(d.entryDiameter, entryZ, pinZ, back, p.recessDepth),
+    stadium(slotWidth, entryZ, entryZ + d.drop, back, front),
   ]
-  if (d.frontRecess > 0) cutters.push(stadium(d.entryDiameter, entryZ, pinZ, p.recessDepth + p.webThickness, front))
-  return cutters
 }
 
 // Use orientation: one block centred on x = 0.
 export function createDryerMountBlock(p: DryerMountParameters): JscadGeometry {
   assertValid(p)
   const d = dryerMountDimensions(p)
-  const R = d.outerRadius
 
   const back = extrudeYZ([[0, d.bottom], [p.backThickness, d.bottom], [p.backThickness, p.backRise], [0, p.backRise]], p.blockWidth)
   // Brace from the wall to the outer circle at 300°, out to the 45° tip, back along the cradle to the wall.
   const hook = extrudeYZ([
     [0, d.bottom],
-    ...arc(R, R, 300, 315),
-    ...arc(R, d.innerRadius, 315, 180),
+    ...arc(d.centerY, d.outerRadius, 300, 315),
+    ...arc(d.centerY, d.innerRadius, 315, 180),
     [0, 0],
   ], p.blockWidth)
 
@@ -186,7 +182,7 @@ export function createDryerMountBlockPrint(p: DryerMountParameters): JscadGeomet
 // The dryer as it hangs, in use orientation: a tubular head along x with the handle below it.
 export function createDryerReference(p: DryerMountParameters): JscadGeometry {
   const d = dryerMountDimensions(p)
-  const center: [number, number, number] = [-p.handleOffset, d.outerRadius, -p.clearance]
+  const center: [number, number, number] = [-p.handleOffset, d.centerY, -p.clearance]
   const alongX = (radius: number, length: number) =>
     translate(center, rotateY(Math.PI / 2, cylinder({ radius, height: length, segments: 96 })))
   const handleLength = 167
@@ -203,11 +199,11 @@ export function createDryerReference(p: DryerMountParameters): JscadGeometry {
   )
 }
 
-// A push pin driven into the wall: collar, neck and knob along +y.
+// A push pin: collar, neck and knob along +y. The back rests on the front of the collar, so the collar sits at y < 0.
 function createPin(p: DryerMountParameters, x: number, z: number): JscadGeometry {
   const section = (diameter: number, y0: number, y1: number) =>
     translate([x, (y0 + y1) / 2, z], rotateX(Math.PI / 2, cylinder({ radius: diameter / 2, height: y1 - y0, segments: 32 })))
-  return union3(section(10, 0, 2), section(6, 2, 7), section(p.pinHeadDiameter, 7, 13))
+  return union3(section(10, -2, 0), section(6, 0, 5), section(p.pinHeadDiameter, 5, 11))
 }
 
 export function createDryerMountAssembly(p: DryerMountParameters, print = false): AssemblyPart[] {

@@ -13,7 +13,7 @@ import { SettingsPanel } from './SettingsPanel'
 const GROUPS: Array<{ title: string; keys: Array<keyof DryerMountParameters> }> = [
   { title: 'ドライヤー', keys: ['headDiameter', 'headLength', 'handleDiameter', 'handleOffset', 'clearance'] },
   { title: 'ブロック', keys: ['blockWidth', 'blockGap', 'backRise', 'backThickness'] },
-  { title: '画鋲', keys: ['pinHeadDiameter', 'slotWidth', 'recessDepth', 'webThickness', 'pinSpacing'] },
+  { title: '画鋲', keys: ['pinHeadDiameter', 'slotWidth', 'pinSpacing'] },
 ]
 
 export function DryerMountWorkspace() {

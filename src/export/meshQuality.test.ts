@@ -77,8 +77,7 @@ describe('printable meshes are closed manifolds (STL)', () => {
     for (const p of WALL_SHELF_PARAMETERS) expectStlClean(createWallShelfPrint(p))
   })
   it('dryer mount blocks and pin coupon', () => {
-    // backThickness 5 leaves no front recess.
-    for (const backThickness of [6, 8, 5]) expectStlClean(createDryerMountBlockPrint({ ...defaultDryerMountParameters, backThickness }))
+    for (const backThickness of [3, 2, 6]) expectStlClean(createDryerMountBlockPrint({ ...defaultDryerMountParameters, backThickness }))
     expectStlClean(createPinCoupon(defaultDryerMountParameters))
   })
   for (const row of KEYCAP_ROWS) {
