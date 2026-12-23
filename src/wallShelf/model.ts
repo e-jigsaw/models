@@ -1,6 +1,7 @@
-import { geometries, primitives, transforms } from '@jscad/modeling'
+import { primitives, transforms } from '@jscad/modeling'
 import type { ValidationMessage } from '../domain/validate'
-import { extrude3, subtract3, union3 } from '../geometry/csg'
+import { subtract3, union3 } from '../geometry/csg'
+import { extrudeYZ } from '../geometry/extrudeYZ'
 import type { AssemblyPart, JscadGeometry } from '../geometry/types'
 
 export type WallShelfParameters = {
@@ -140,13 +141,6 @@ export function validateWallShelf(p: WallShelfParameters): ValidationMessage[] {
 }
 
 type Vec2 = [number, number]
-
-// Extrudes a CCW (y, z) profile along x over [-width/2, width/2], then shifts it to x = centerX.
-function extrudeYZ(profile: Vec2[], width: number, centerX = 0): JscadGeometry {
-  const solid = extrude3(geometries.geom2.fromPoints(profile), width)
-  // (u, v, w) -> rotateX(π/2) -> (u, -w, v) -> rotateZ(π/2) -> (w, u, v)
-  return transforms.translate([centerX - width / 2, 0, 0], transforms.rotateZ(Math.PI / 2, transforms.rotateX(Math.PI / 2, solid)))
-}
 
 // Use orientation: wall face at y = 0, shelf toward +y, shelf top at z = 0.
 export function createWallShelf(p: WallShelfParameters): JscadGeometry {

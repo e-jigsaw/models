@@ -7,6 +7,7 @@ import { defaultClipParameters } from '../clip/parameters'
 import { createMonitorClip } from '../clip/model'
 import { deriveDimensions } from '../domain/derive'
 import { defaultParameters } from '../domain/parameters'
+import { createDryerMountAssembly, createDryerMountBlockPrint, createPinCoupon, defaultDryerMountParameters } from '../dryerMount/model'
 import { createBeam, createLeg } from '../geometry/model'
 import { stlMeshDefects, threeMfMeshDefects, type MeshDefects } from '../geometry/meshCheck'
 import type { JscadGeometry } from '../geometry/types'
@@ -18,7 +19,7 @@ import { createMicrophoneAssembly, createMicrophoneBase, createMicrophoneHolder,
 import { defaultMicrophoneStandParameters } from '../microphone/parameters'
 import { createTesterAssembly, createTesterPrint, defaultTesterParameters } from '../switchTester/model'
 import { createWallShelfAssembly, createWallShelfPrint, lpWallShelfParameters, ofudaWallShelfParameters } from '../wallShelf/model'
-import { createRetentionPinPrint, serializeBambuAssembly3mf, serializeMicrophoneAssembly3mf, serializeStandAssembly3mf } from './download'
+import { createRetentionPinPrint, serializeBambuAssembly3mf, serializeMicrophoneAssembly3mf, serializeSeparateParts3mf, serializeStandAssembly3mf } from './download'
 
 // Mirrors download.ts moveToOrigin, which downloadKeycapPart applies before export.
 function atOrigin(geometry: JscadGeometry): JscadGeometry {
@@ -74,6 +75,10 @@ describe('printable meshes are closed manifolds (STL)', () => {
   it('alarm clock stand', () => expectStlClean(createClockStandPrint(defaultClockStandParameters)))
   it('wall shelf', () => {
     for (const p of WALL_SHELF_PARAMETERS) expectStlClean(createWallShelfPrint(p))
+  })
+  it('dryer mount blocks and pin coupon', () => {
+    for (const backThickness of [3, 2, 6]) expectStlClean(createDryerMountBlockPrint({ ...defaultDryerMountParameters, backThickness }))
+    expectStlClean(createPinCoupon(defaultDryerMountParameters))
   })
   for (const row of KEYCAP_ROWS) {
     it(`keycap parts row ${row}`, () => {
@@ -136,6 +141,12 @@ describe('3MF objects are closed manifolds', () => {
   it('alarm clock stand', () => {
     const objects = threeMfMeshDefects(serializeBambuAssembly3mf(createClockStandAssembly(defaultClockStandParameters, true), 'alarm-clock-stand'))
     expect(objects.length).toBeGreaterThan(0)
+    for (const defects of objects) expectClean(defects)
+  })
+
+  it('dryer mount', () => {
+    const objects = threeMfMeshDefects(serializeSeparateParts3mf(createDryerMountAssembly(defaultDryerMountParameters, true)))
+    expect(objects).toHaveLength(2)
     for (const defects of objects) expectClean(defects)
   })
 

@@ -11,6 +11,7 @@
 - [Eurorack Blank Panel](docs/specs/eurorack-blank-panel.md)
 - [Alarm Clock Stand](docs/specs/alarm-clock-stand.md)
 - [Wall Shelf](docs/specs/wall-shelf.md)
+- [Dryer Mount](docs/specs/dryer-mount.md)
 
 開発:
 

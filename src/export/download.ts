@@ -1,3 +1,4 @@
+import { createDryerMountAssembly, type DryerMountParameters } from '../dryerMount/model'
 import { createWallShelfAssembly, type WallShelfParameters } from '../wallShelf/model'
 import { createClockStandAssembly, type ClockStandParameters } from '../alarmClockStand/model'
 import { createTesterAssembly, type TesterParameters } from '../switchTester/model'
@@ -48,6 +49,14 @@ export function downloadClockStand3mf(parameters: ClockStandParameters) {
 
 export function downloadWallShelf3mf(parameters: WallShelfParameters) {
   download(serializeBambuAssembly3mf(createWallShelfAssembly(parameters, true), 'wall-shelf'), 'model/3mf', 'wall-shelf.3mf')
+}
+
+export function serializeDryerMount3mf(parameters: DryerMountParameters) {
+  return serializeSeparateParts3mf(createDryerMountAssembly(parameters, true))
+}
+
+export function downloadDryerMount3mf(parameters: DryerMountParameters) {
+  download(serializeDryerMount3mf(parameters), 'model/3mf', 'dryer-mount.3mf')
 }
 
 export function downloadLeg(d: DerivedDimensions) {
